@@ -403,7 +403,30 @@ class Buscador:
       total_rp=len(df[df["X1"]=="rp"])
       porcentaje_rp=round((total_rp*100/total),1)
       tasa_concepcion=round(total_prenadas*100/(total-total_rp),1)
-      return df,str(total),str(total_prenadas),str(porcentaje_p),str(total_vacias),str(porcentaje_v),str(total_rp),str(porcentaje_rp),str(tasa_concepcion)
+      df_donadoras_trabajo=pd.DataFrame(columns=["DONADORA","#TRANSFERENCAS","#PREÑADAS","#VACIAS","TASA CONCEPCIÓN"])
+      lista_donadoras=df["DONADORA"].unique().tolist()
+      if "rp" in lista_donadoras:  # Evita errores si "rp" no existe en la lista
+         lista_donadoras.remove("rp")
+      for donadora in lista_donadoras:
+         df_donadoras_trabajo.loc[len(df_donadoras_trabajo)]=[donadora,len(df[df["DONADORA"]==donadora]),
+                                                              len(df[(df["DONADORA"]==donadora)&(df["X1"]=="p+")]),
+                                                              len(df[(df["DONADORA"]==donadora)&(df["X1"]=="v")]),
+                                                              str(round(len(df[(df["DONADORA"]==donadora)&(df["X1"]=="p+")])*100/len(df[df["DONADORA"]==donadora]),1))+" %"
+                                                              ]
+
+      df_reproductores_trabajo=pd.DataFrame(columns=["REPRODUCTOR","#TRANSFERENCAS","#PREÑADAS","#VACIAS","TASA CONCEPCIÓN"])
+      lista_reproductores=df["REPRODUCTOR"].unique().tolist()
+      if "rp" in lista_reproductores:  # Evita errores si "rp" no existe en la lista
+         lista_reproductores.remove("rp")
+      for reproductor in lista_reproductores:
+         df_reproductores_trabajo.loc[len(df_reproductores_trabajo)]=[reproductor,len(df[df["REPRODUCTOR"]==reproductor]),
+                                                               len(df[(df["REPRODUCTOR"]==reproductor)&(df["X1"]=="p+")]),
+                                                               len(df[(df["REPRODUCTOR"]==reproductor)&(df["X1"]=="v")]),
+                                                               str(round(len(df[(df["REPRODUCTOR"]==reproductor)&(df["X1"]=="p+")])*100/len(df[df["REPRODUCTOR"]==reproductor]),1))+" %"
+                                                               ]
+      df_reproductores_trabajo=df_reproductores_trabajo.sort_values(by="TASA CONCEPCIÓN", ascending=False).reset_index(drop=True)
+      df_donadoras_trabajo=df_donadoras_trabajo.sort_values(by="TASA CONCEPCIÓN",ascending=False).reset_index(drop=True)
+      return df,str(total),str(total_prenadas),str(porcentaje_p),str(total_vacias),str(porcentaje_v),str(total_rp),str(porcentaje_rp),str(tasa_concepcion),df_donadoras_trabajo,df_reproductores_trabajo
 
    def palpacion_inseminacion(df_inseminacion):
       fecha_actual=datetime.now()

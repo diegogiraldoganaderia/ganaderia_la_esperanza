@@ -783,16 +783,17 @@ if st.session_state.informe_embriones:
       
             informe=buscar.informe_embriones(df,fecha,finca)
     
-            informedf=[informe[0].sort_values(by="X1").reset_index(drop=True)]
+            informedf=[informe[0].sort_values(by="X1").reset_index(drop=True),informe[9],informe[10]]
             texto=[("En este informe se muestran todos los procesos de embrion en las fechas selecionadas, se sincronizaron "+informe[1]+" vacas de las cuales hubo un total de "+informe[2]+" vacas preñadas "+
                     "equivalente al "+informe[3]+"%, un total de "+informe[4]+" vacas vacias equivalente al " 
-                    +informe[5]+"%, un total de "+informe[6]+" rechazaron el protocolo, equivalente al "+informe[7]+"%,"+" tasa de concepción "+informe[8]+"%")]
+                    +informe[5]+"%, un total de "+informe[6]+" rechazaron el protocolo, equivalente al "+informe[7]+"%,"+" tasa de concepción "+informe[8]+"%"),"Tabla resumen donadoras","Tabla resumen reproductores"]
 
             nombre_pdf = ("Informe_Embriones")
             generar_informe.generar_pdf_multiple(texto,informedf,nombre_pdf)
             with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
             with col2:
                 if st.download_button("Descargar PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
+                    cerrar(0)
                     st.rerun() 
 if st.session_state.informe_receptoras:
     st.markdown(
