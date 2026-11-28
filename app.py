@@ -786,7 +786,7 @@ if st.session_state.informe_embriones:
             informedf=[informe[0].sort_values(by="X1").reset_index(drop=True)]
             texto=[("En este informe se muestran todos los procesos de embrion en las fechas selecionadas, se sincronizaron "+informe[1]+" vacas de las cuales hubo un total de "+informe[2]+" vacas preñadas "+
                     "equivalente al "+informe[3]+"%, un total de "+informe[4]+" vacas vacias equivalente al " 
-                    +informe[5]+"%, un total de "+informe[6]+" rechazaron el protocolo, equivalente al "+informe[7]+"%")]
+                    +informe[5]+"%, un total de "+informe[6]+" rechazaron el protocolo, equivalente al "+informe[7]+"%,"+" tasa de concepción "+informe[8]+"%")]
 
             nombre_pdf = ("Informe_Embriones")
             generar_informe.generar_pdf_multiple(texto,informedf,nombre_pdf)
