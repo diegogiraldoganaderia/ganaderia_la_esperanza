@@ -402,7 +402,7 @@ class Buscador:
       porcentaje_v=round((total_vacias*100/total),1)
       total_rp=len(df[df["X1"]=="rp"])
       porcentaje_rp=round((total_rp*100/total),1)
-      tasa_concepcion=round(((total_prenadas/total_vacias)*100),1)
+      tasa_concepcion=round((total-total_rp)*100/total_vacias),1)
       return df,str(total),str(total_prenadas),str(porcentaje_p),str(total_vacias),str(porcentaje_v),str(total_rp),str(porcentaje_rp),str(tasa_concepcion)
 
    def palpacion_inseminacion(df_inseminacion):
