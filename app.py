@@ -523,98 +523,181 @@ if st.session_state.informe_nacimientos:
 if st.session_state.informe_vacas:
     st.markdown(
     "<h2 style='text-align: center;'>HISTORIAL DE LAS VACAS</h2>",
-    unsafe_allow_html=True
-)
+    unsafe_allow_html=True)
    
     id_vacas = st.multiselect("SELECCIONE UNA VACA",df_animal["ID"].unique())
+ 
+    completo_resumido=st.radio(
+                    "DATOS:",["RESUMIDO","COMPLETO"] ,
+                    horizontal=True)
+
     
-   
 
     col1, col2= st.columns(2)
     with col1:
         if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
-            nombre_pdf = ("Informe_Vaca")
-            textos_final=[]
-            informes_final=[]
-            informacion_partos_vacas=buscar.numeros(df_cria,df_ganado_puro)
-            df_ultimo_parto=buscar.ultimo_parto(df_cria)
+            df_resumido=pd.DataFrame(columns=["VACA","FECHA PROCESO","RESULTADO"])
             
-         
-            for id_vaca in id_vacas:
-                if id_vaca in df_ultimo_parto:
-                    ultimo_parto=df_ultimo_parto[df_ultimo_parto["VACA"]==id_vaca].values[0,3]
-                else:
-                    ultimo_parto="No tiene partos registrados"
-                
-                informacion_partos=informacion_partos_vacas[informacion_partos_vacas["VACA"]==id_vaca]
-                
-
-                df_vaca_embriones=df_embriones[df_embriones["RECEPTORA"]==id_vaca]
-
-                df_vaca_servicios=df_servicios[df_servicios["VACA"]==id_vaca]
-
-                df_vaca_inseminacion=df_inseminacion[df_inseminacion["ID"]==id_vaca]
-    
-                informacion_vaca = df_animal[df_animal["ID"] == id_vaca].iloc[0]
-                texto_vaca = ( "La Vaca identificada " + str(id_vaca) +
-                        " de la raza " + str(informacion_vaca["RAZA"]) + " " +
-                        buscar.calcular_edad(informacion_vaca["FECHA_NACIMIENTO"])
-                        +", su ultimo parto fue hace "+ultimo_parto)
-        
-                informacion_partos=informacion_partos[informacion_partos["VACA"]==id_vaca]
             
-                if len(df_vaca_embriones)>0:
-                    prenez_embriones=len(df_vaca_embriones[df_vaca_embriones["X1"]=="p+"])
-                    protocolos=len(df_vaca_embriones)
-                    
-                else:
-                    prenez_embriones=0
-                    protocolos=0
-                numero_prenez=(prenez_embriones
-                            +len(df_vaca_inseminacion[df_vaca_inseminacion["CONFIRMACION"]=="p+"])+
-                            len(df_vaca_servicios[df_vaca_servicios["ESTADO"]=="p+"]))
-                numero_intentos_prenez=(protocolos+len(df_vaca_inseminacion)
-                                                +len(df_vaca_servicios))
-                        
-                
-                if numero_prenez>0:
-                    texto_preñez=". Se requieren "+str(round(numero_intentos_prenez/numero_prenez))+" intentos para lograr una preñez"
-                else:
-                    texto_preñez=". No se tienen datos suficientes para determinar cuantos intentos se necesitan para lograr una preñez"
+            if completo_resumido=="RESUMIDO":
 
-                #ARREGLO DF PARTOS
-                informacion_partos=informacion_partos.rename(columns={"FECHA_NACIMIENTO": "FECHA_PARTO"})
-                informacion_partos=informacion_partos.rename(columns={"EDAD": "TIEMPO_ENTRE_PARTOS"})
-                informacion_partos = informacion_partos.reset_index(drop=True)
-
-                for tiempo in range(len(informacion_partos)):
-
-                    if tiempo > 0:
-                        fecha2 = pd.to_datetime(informacion_partos.iloc[tiempo, 4])
-                        fecha1 = pd.to_datetime(informacion_partos.iloc[tiempo-1, 4])
-                        
-
-                        edad = relativedelta(fecha2, fecha1)
-
-                        informacion_partos.at[tiempo, 'TIEMPO_ENTRE_PARTOS'] = (
-                            f"{edad.years} años, {edad.months} meses y {edad.days} días"
+                partos_resumido=df_cria.iloc[:,[2,3,5]]
+                partos_resumido["PROCESO"]="Parto"
+                partos_resumido = partos_resumido.rename(
+                                columns={
+                                
+                                "FECHA_NACIMIENTO": "FECHA PROCESO",
+                                "SEXO": "RESULTADO",
+                            }
                         )
 
-                    else:
-                        informacion_partos.at[tiempo, 'TIEMPO_ENTRE_PARTOS'] = "No aplica"
+                embriones_resumido=df_embriones.iloc[:,[4,3,9]]
+                embriones_resumido["PROCESO"]="Transferencia de embrión"
+                embriones_resumido = embriones_resumido.rename(
+                                                columns={
+                                                "RECEPTORA": "VACA",
+                                                "FECHA_TRANSFERENCIA": "FECHA PROCESO",
+                                                "X1": "RESULTADO",
+                                            }
+                                        )
+
+                servicos_resumido=df_servicios.iloc[:,[0,2,4]]
+                servicos_resumido["PROCESO"]="Servicio toro"
+
+                servicos_resumido= servicos_resumido.rename(
+                                                                columns={
+                                                                
+                                                                "FECHA_SERVICIO": "FECHA PROCESO",
+                                                                "ESTADO": "RESULTADO",
+                                                            }
+                                                        )
+                
+                inseminacion_resumido=df_inseminacion.iloc[:,[1,0,4]]
+                inseminacion_resumido["PROCESO"]="Inseminación"
+
+                inseminacion_resumido= inseminacion_resumido.rename(
+                        columns={
+                        "ID": "VACA",
+                        
+                        "FECHA": "FECHA PROCESO",
+                        "CONFIRMACION": "RESULTADO",
+                    }
+                )
+
+                df_resumido = pd.concat([partos_resumido,embriones_resumido,servicos_resumido,inseminacion_resumido], ignore_index=True)
+                col_1 = df_resumido.columns[0]
+                col_2 = df_resumido.columns[1]
+
+                df_resumido= df_resumido.sort_values(by=[col_1, col_2], ascending=[True, True]).reset_index(drop=True)
+                filtro_vaca=df_resumido["VACA"].isin(id_vacas)
+                df_resumido=df_resumido[filtro_vaca]
+
+                columnas = df_resumido.columns.drop("VACA")
+
+                lista = []
+
+                for vaca, grupo in df_resumido.groupby("VACA", sort=False):
+                    # Encabezado de cada vaca
+                    encabezado = pd.DataFrame( [["------------->","Datos de la vaca: " +vaca, "<--------------------------------"]],columns=columnas )
+                    # Agregar encabezado y registros
+                    lista.append(encabezado)
+                    lista.append(grupo[columnas])
+                # Unir todos los bloques
+                df_resumido = pd.concat(lista, ignore_index=True)
+                nombre_pdf=("Historial_Vacas_Resumido")
+                generar_informe.generar_pdf_multiple(["Historial de vacas resumido"],[df_resumido],nombre_pdf)
+                
                                 
-                informes_final.append(informacion_partos.iloc[:,[0,1,2,4,5,6]])
-                informes_final.append(df_vaca_embriones.iloc[:,[0,1,2,3,8,9,10]])
-                informes_final.append(df_vaca_inseminacion.drop(columns=["ID"]))
-                informes_final.append(df_vaca_servicios.iloc[:, 1:])
-                textos_final.append(texto_vaca+texto_preñez+"\nHistorial de partos")
-                textos_final.append("Resumen de procesos de embrion")
-                textos_final.append("Historial inseminación")
-                textos_final.append("Historial de servicios")
-                  
-          
-            generar_informe.generar_pdf_multiple(textos_final,informes_final,nombre_pdf)
-           
+
+            else:
+                
+                nombre_pdf = ("Informe_Vaca")
+                textos_final=[]
+                informes_final=[]
+                informacion_partos_vacas=buscar.numeros(df_cria,df_ganado_puro)
+                df_ultimo_parto=buscar.ultimo_parto(df_cria)
+                #se crea el dataframe de los resumidos
+            
+                for id_vaca in id_vacas:
+                    
+                    
+                    if id_vaca in df_ultimo_parto["VACA"].values:
+                        ultimo_parto=df_ultimo_parto[df_ultimo_parto["VACA"]==id_vaca].values[0,3]
+                    else:
+                        ultimo_parto="no tiene partos registrados"
+                    #informacion de los partos
+                    informacion_partos=informacion_partos_vacas[informacion_partos_vacas["VACA"]==id_vaca]
+
+                    
+                    #se agrega solo los resumidos
+                    
+                    df_vaca_embriones=df_embriones[df_embriones["RECEPTORA"]==id_vaca]
+
+                    df_vaca_servicios=df_servicios[df_servicios["VACA"]==id_vaca]
+
+                    df_vaca_inseminacion=df_inseminacion[df_inseminacion["ID"]==id_vaca]    
+                    informacion_vaca = df_animal[df_animal["ID"] == id_vaca].iloc[0]
+                    texto_vaca = ( "La Vaca identificada " + str(id_vaca) +
+                            " de la raza " + str(informacion_vaca["RAZA"]) + " " +
+                            buscar.calcular_edad(informacion_vaca["FECHA_NACIMIENTO"])
+                            +", su ultimo parto fue hace "+ultimo_parto)
+            
+                    informacion_partos=informacion_partos[informacion_partos["VACA"]==id_vaca]
+                
+                    if len(df_vaca_embriones)>0:
+                        prenez_embriones=len(df_vaca_embriones[df_vaca_embriones["X1"]=="p+"])
+                        protocolos=len(df_vaca_embriones)
+                        
+                    else:
+                        prenez_embriones=0
+                        protocolos=0
+                    numero_prenez=(prenez_embriones
+                                +len(df_vaca_inseminacion[df_vaca_inseminacion["CONFIRMACION"]=="p+"])+
+                                len(df_vaca_servicios[df_vaca_servicios["ESTADO"]=="p+"]))
+                    numero_intentos_prenez=(protocolos+len(df_vaca_inseminacion)
+                                                    +len(df_vaca_servicios))
+                            
+                    
+                    if numero_prenez>0:
+                        texto_preñez=". Se requieren "+str(round(numero_intentos_prenez/numero_prenez))+" intentos para lograr una preñez"
+                    else:
+                        texto_preñez=". No se tienen datos suficientes para determinar cuantos intentos se necesitan para lograr una preñez"
+
+                    #ARREGLO DF PARTOS
+                    informacion_partos=informacion_partos.rename(columns={"FECHA_NACIMIENTO": "FECHA_PARTO"})
+                    informacion_partos=informacion_partos.rename(columns={"EDAD": "TIEMPO_ENTRE_PARTOS"})
+                    informacion_partos = informacion_partos.reset_index(drop=True)
+
+                    for tiempo in range(len(informacion_partos)):
+
+                        if tiempo > 0:
+                            fecha2 = pd.to_datetime(informacion_partos.iloc[tiempo, 4])
+                            fecha1 = pd.to_datetime(informacion_partos.iloc[tiempo-1, 4])
+                            
+
+                            edad = relativedelta(fecha2, fecha1)
+
+                            informacion_partos.at[tiempo, 'TIEMPO_ENTRE_PARTOS'] = (
+                                f"{edad.years} años, {edad.months} meses y {edad.days} días"
+                            )
+
+                        else:
+                            informacion_partos.at[tiempo, 'TIEMPO_ENTRE_PARTOS'] = "No aplica"
+                    
+                    df_resumido=informacion_partos.iloc[:,[0,1]]
+                    informes_final.append(informacion_partos.iloc[:,[0,1,2,4,5,6]])
+                    
+                    informes_final.append(df_vaca_embriones.iloc[:,[0,1,2,3,8,9,10]])
+                    informes_final.append(df_vaca_inseminacion.drop(columns=["ID"]))
+                    informes_final.append(df_vaca_servicios.iloc[:, 1:])
+                    textos_final.append(texto_vaca+texto_preñez+"\nHistorial de partos")
+                    textos_final.append("Resumen de procesos de embrion")
+                    textos_final.append("Historial inseminación")
+                    textos_final.append("Historial de servicios")
+             
+                generar_informe.generar_pdf_multiple(textos_final,informes_final,nombre_pdf)
+                
+                
             with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
             with col2:
                 if st.download_button("Descargar PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
