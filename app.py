@@ -541,11 +541,11 @@ if st.session_state.informe_vacas:
             
          
             for id_vaca in id_vacas:
+                if id_vaca in df_ultimo_parto:
+                    ultimo_parto=df_ultimo_parto[df_ultimo_parto["VACA"]==id_vaca].values[0,3]
+                else:
+                    ultimo_parto="No tiene partos registrados"
                 
-                ultimo_parto=df_ultimo_parto[df_ultimo_parto["VACA"]==id_vaca].values[0,3]
-                #df_vaca_embriones=df_embriones[df_embriones["RECEPTORA"]==id_vaca]
-                #informacion_partos=buscar.numeros(df_cria,df_ganado_puro)
-
                 informacion_partos=informacion_partos_vacas[informacion_partos_vacas["VACA"]==id_vaca]
                 
 
