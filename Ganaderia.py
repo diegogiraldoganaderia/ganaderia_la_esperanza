@@ -413,7 +413,7 @@ class Buscador:
                                                               len(df[(df["DONADORA"]==donadora)&(df["X1"]=="v")]),
                                                               str(round(len(df[(df["DONADORA"]==donadora)&(df["X1"]=="p+")])*100/len(df[df["DONADORA"]==donadora]),1))+" %"
                                                               ]
-
+      print(df_donadoras_trabajo)
       df_reproductores_trabajo=pd.DataFrame(columns=["REPRODUCTOR","#TRANSFERENCAS","#PREÑADAS","#VACIAS","TASA CONCEPCIÓN"])
       lista_reproductores=df["REPRODUCTOR"].unique().tolist()
       if "rp" in lista_reproductores:  # Evita errores si "rp" no existe en la lista
