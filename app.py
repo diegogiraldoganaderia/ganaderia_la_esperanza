@@ -603,7 +603,8 @@ if st.session_state.informe_vacas:
                     lista.append(encabezado)
                     lista.append(grupo[columnas])
                 # Unir todos los bloques
-                df_resumido = pd.concat(lista, ignore_index=True)
+                if len(lista)>0:
+                    df_resumido = pd.concat(lista, ignore_index=True)
                 nombre_pdf=("Historial_Vacas_Resumido")
                 generar_informe.generar_pdf_multiple(["Historial de vacas resumido"],[df_resumido],nombre_pdf)
                 
