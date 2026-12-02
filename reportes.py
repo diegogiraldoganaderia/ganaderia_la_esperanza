@@ -140,6 +140,7 @@ button.sec:hover{box-shadow:0 0 16px rgba(240,128,128,.35)}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:#e08080;font-weight:600;user-select:none;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+td{color:#f0f0f0}
 tr:hover td{background:rgba(240,128,128,.07)}
 td.n,th.n{text-align:right}
 
@@ -681,9 +682,10 @@ _EMBRIONES= r"""<!DOCTYPE html>
 <title>__TITULO__</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
+
 :root{
 --txt:#f0f0f0; --muted:#b3a3a1; --line:rgba(240,224,224,.12); --edge:rgba(240,128,128,.30);
---g1:#f08080; --g2:#e08070; --maroon:#401010; --glow:rgba(240,128,128,.38);
+--g1:#f08080; --g2:#02b242; --maroon:#401010; --glow:rgba(240,128,128,.38);
 }
 *{box-sizing:border-box}
 body
@@ -694,12 +696,12 @@ background:
   radial-gradient(900px 480px at 100% 0%, rgba(240,128,128,.08), transparent 55%),
   #000;}
 header{padding:24px 24px 6px}
-h1{margin:0;font-size:20px;font-weight:400;letter-spacing:.22em;text-transform:uppercase;text-shadow:0 0 18px var(--glow)}
+h1{margin:0;font-size:20px;font-weight:400;letter-spacing:.22em;text-transform:uppercase;text-shadow:0 0 18px var(--glow);color:#f0f0f0}
 .sub{color:var(--muted);margin-top:4px}
 main{padding:16px 24px 44px;max-width:1400px;margin:0 auto}
 
 .card{position:relative;border:1px solid var(--edge);border-radius:16px;padding:14px 18px;
-background:linear-gradient(90deg, rgba(240,128,128,.30) 0, rgba(64,16,16,.45) 5%, rgba(32,32,32,.62) 40%, rgba(8,8,8,.78) 100%);
+background:linear-gradient(90deg, rgba(240,128,128,.30) 0, rgba(64,16,16,.45) 5%, rgba(32,32,32,.62) 40%, rgba(0,8,8,.78) 100%);
 -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
 box-shadow:0 0 28px rgba(240,128,128,.07), inset 0 1px 0 rgba(255,255,255,.10);
 transition:box-shadow .25s ease, border-color .25s ease}
@@ -720,7 +722,7 @@ box-shadow:0 0 16px rgba(240,128,128,.6), inset 0 1px 0 rgba(255,255,255,.5)}
 
 .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
 button.act,button.sec{border-radius:12px;padding:8px 18px;cursor:pointer;font-size:12px;letter-spacing:.12em;text-transform:uppercase;transition:all .2s ease}
-button.act{color:#201010;font-weight:600;border:1px solid rgba(240,224,224,.8);
+button.act{color:#f0f0f0;font-weight:600;border:1px solid rgba(240,224,224,.8);
 background:linear-gradient(135deg, #f08080, #c9605a);box-shadow:0 0 18px rgba(240,128,128,.45)}
 button.act:hover{box-shadow:0 0 28px rgba(240,128,128,.8)}
 button.sec{color:var(--txt);border:1px solid var(--edge);background:rgba(240,128,128,.08)}
@@ -741,6 +743,7 @@ table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:#e08080;font-weight:600;user-select:none;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
 tr:hover td{background:rgba(240,128,128,.07)}
+td{color:#f0f0f0}
 td.n,th.n{text-align:right}
 
 input[type=search],input[type=number],select{color:var(--txt);border:1px solid var(--edge);border-radius:12px;padding:7px 12px;
@@ -993,7 +996,7 @@ const kp = [
   [s.sync - s.tr, 'Rechazaron el protocolo (RP)'],
   [HAS_REJECT ? fmt(rate(s.tr, s.sync)) : 'Sin dato', 'Aceptación del protocolo'],
   [fmt(rate(s.x1p, s.n1)), 'Preñez X1 (' + s.x1p + ' de ' + s.n1 + ')'],
-  [fmt(perd), 'Abortos X1 a X3 (' + s.pv + ' de ' + (s.pp + s.pv) + ')'],
+  [fmt(perd), 'Abortos X1 a X3 (' + s.pv + ' de ' + s.x1p + ')'],
   [new Set(rows.filter(r => r.transferida).map(r => r.donadora)).size, 'Donadoras distintas'],
   [new Set(rows.map(r => r.receptora)).size, 'Receptoras distintas'],
   [new Set(rows.filter(r => r.transferida).map(r => r.reproductor)).size, 'Reproductores distintos']
