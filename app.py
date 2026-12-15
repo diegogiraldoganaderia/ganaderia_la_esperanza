@@ -100,6 +100,7 @@ set_local_bg(r"fondo.png")
 #menú
 st.header("MENÚ")
 
+
 #FORMULARIOS GENERALES CERRADOS
 if "informes" not in st.session_state:
     st.session_state.informes = False
@@ -171,6 +172,8 @@ if "ultimo_parto" not in st.session_state:
     st.session_state.ultimo_parto=False
 if "vacas_prennadas" not in st.session_state:
     st.session_state.vacas_prennadas=False
+
+
 def cerrar(x):
    
     if x==1:
@@ -294,12 +297,11 @@ def cerrar(x):
         st.session_state.agregar_datos_servicios=True
     else:
         st.session_state.agregar_datos_servicios=False
-    
+
+        
     st.rerun()
 
-    
-        
-    
+
 #Botones
 st.html("""
 <style>
@@ -386,7 +388,7 @@ button[kind="tertiary"] {
 
 if st.button("🚀  INICIO",use_container_width=True,type="primary"):
     
-    cerrar(0)
+    cerrar(25)
     st.rerun()
    
 #INICIO INFORMES
@@ -427,7 +429,7 @@ if st.session_state.informes:
 
 if st.session_state.informe_nacimientos:  
     st.markdown(
-    "<h2 style='text-align: center;'>HISTORIAL DE NACIMIENTOS</h2>",
+    "<h2 style='text-align: center;color:#f0f0f0; text-shadow: 2px 2px 4px #000000;'>HISTORIAL DE NACIMIENTOS</h2>",
     unsafe_allow_html=True
 )
    
@@ -465,6 +467,7 @@ if st.session_state.informe_nacimientos:
         selection_mode="multi",
     
         width="stretch"
+    
     )
     finca=[elemento.lower() for elemento in finca]#convierto las fincas a minusculas para filtrarlas
 
@@ -482,44 +485,43 @@ if st.session_state.informe_nacimientos:
                 horizontal=True
             )
 
-    col1, col2= st.columns(2)
-    with col1:
+    
+    if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
+    
+        informe=buscar.numeros(df_cria,df_ganado_puro)
+        #filtro la fecha
+        informe=informe[pd.to_datetime(informe["FECHA_NACIMIENTO"])>fecha]
+        
+        #filtro tc
+        filtro_tc=informe["TC_GG_O"].isin(l)
+        informe=informe[filtro_tc]
+        #filtro_finca
+        
+        if len(finca) == 1:
+            txt = " en la finca " + finca[0]
+        else:
+            txt = " en las fincas " + ", ".join(finca[:-1]) + " y " + finca[-1]
+        
+        filtro_finca=informe["FINCA"].isin(finca)
+        informe=informe[filtro_finca]
+        
+        texto=[("En este informe se muestran todas las crias nacidas"+
+        txt+" a partir de la fecha: "+fecha+"\n"+ "cantidad de animales: "+str(len(informe))
+        + ", cantidad de hembras: "+str(len(informe[informe["SEXO"]=="hembra"]))
+        + ", cantidad de machos: "+str(len(informe[informe["SEXO"]=="macho"])))]
+        nombre_pdf = ("Informe_Nacimientos")
+        informe=buscar.corregir_ID(df_correccion,informe)
+        if solo_numeros=="TODOS LOS DATOS":
+            generar_informe.generar_pdf_multiple( texto,[informe],nombre_pdf)
+        elif solo_numeros=="SOLO NÚMEROS":
+            informe=informe.iloc[:,[0,3,7,1,6]]
+            generar_informe.generar_pdf_multiple( texto,[informe],nombre_pdf)
 
-        if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
-       
-            informe=buscar.numeros(df_cria,df_ganado_puro)
-            #filtro la fecha
-            informe=informe[pd.to_datetime(informe["FECHA_NACIMIENTO"])>fecha]
-            
-            #filtro tc
-            filtro_tc=informe["TC_GG_O"].isin(l)
-            informe=informe[filtro_tc]
-            #filtro_finca
-          
-            if len(finca) == 1:
-                txt = " en la finca " + finca[0]
-            else:
-                txt = " en las fincas " + ", ".join(finca[:-1]) + " y " + finca[-1]
-            
-            filtro_finca=informe["FINCA"].isin(finca)
-            informe=informe[filtro_finca]
-            
-            texto=[("En este informe se muestran todas las crias nacidas"+
-            txt+" a partir de la fecha: "+fecha+"\n"+ "cantidad de animales: "+str(len(informe))
-            + ", cantidad de hembras: "+str(len(informe[informe["SEXO"]=="hembra"]))
-            + ", cantidad de machos: "+str(len(informe[informe["SEXO"]=="macho"])))]
-            nombre_pdf = ("Informe_Nacimientos")
-            informe=buscar.corregir_ID(df_correccion,informe)
-            if solo_numeros=="TODOS LOS DATOS":
-                generar_informe.generar_pdf_multiple( texto,[informe],nombre_pdf)
-            elif solo_numeros=="SOLO NÚMEROS":
-                informe=informe.iloc[:,[0,3,7,1,6]]
-                generar_informe.generar_pdf_multiple( texto,[informe],nombre_pdf)
-
-            with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
-            with col2:
-                if st.download_button("Descargar PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):     
-                    st.rerun()
+        with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
+        st.pdf(pdf_bytes)
+    
+        if st.download_button("Descargar PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):     
+            st.rerun()
 if st.session_state.informe_vacas:
     st.markdown(
     "<h2 style='text-align: center;'>HISTORIAL DE LAS VACAS</h2>",
@@ -533,176 +535,178 @@ if st.session_state.informe_vacas:
 
     
 
-    col1, col2= st.columns(2)
-    with col1:
-        if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
-            df_resumido=pd.DataFrame(columns=["VACA","FECHA PROCESO","RESULTADO"])
-            
-            
-            if completo_resumido=="RESUMIDO":
 
-                partos_resumido=df_cria.iloc[:,[2,3,5]]
-                partos_resumido["PROCESO"]="Parto"
-                partos_resumido = partos_resumido.rename(
-                                columns={
-                                
-                                "FECHA_NACIMIENTO": "FECHA PROCESO",
-                                "SEXO": "RESULTADO",
-                            }
+
+    if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
+        df_resumido=pd.DataFrame(columns=["VACA","FECHA PROCESO","RESULTADO"])
+ 
+        if completo_resumido=="RESUMIDO":
+
+            partos_resumido=df_cria.iloc[:,[2,3,5]]
+            partos_resumido["PROCESO"]="Parto"
+            partos_resumido = partos_resumido.rename(
+                            columns={
+                            
+                            "FECHA_NACIMIENTO": "FECHA PROCESO",
+                            "SEXO": "RESULTADO",
+                        }
+                    )
+
+            embriones_resumido=df_embriones.iloc[:,[4,3,9]]
+            embriones_resumido["PROCESO"]="Transferencia de embrión"
+            embriones_resumido = embriones_resumido.rename(
+                                            columns={
+                                            "RECEPTORA": "VACA",
+                                            "FECHA_TRANSFERENCIA": "FECHA PROCESO",
+                                            "X1": "RESULTADO",
+                                        }
+                                    )
+
+            servicos_resumido=df_servicios.iloc[:,[0,2,4]]
+            servicos_resumido["PROCESO"]="Servicio toro"
+
+            servicos_resumido= servicos_resumido.rename(
+                                                            columns={
+                                                            
+                                                            "FECHA_SERVICIO": "FECHA PROCESO",
+                                                            "ESTADO": "RESULTADO",
+                                                        }
+                                                    )
+            
+            inseminacion_resumido=df_inseminacion.iloc[:,[1,0,4]]
+            inseminacion_resumido["PROCESO"]="Inseminación"
+
+            inseminacion_resumido= inseminacion_resumido.rename(
+                    columns={
+                    "ID": "VACA",
+                    
+                    "FECHA": "FECHA PROCESO",
+                    "CONFIRMACION": "RESULTADO",
+                }
+            )
+
+            df_resumido = pd.concat([partos_resumido,embriones_resumido,servicos_resumido,inseminacion_resumido], ignore_index=True)
+            col_1 = df_resumido.columns[0]
+            col_2 = df_resumido.columns[1]
+
+            df_resumido= df_resumido.sort_values(by=[col_1, col_2], ascending=[True, True]).reset_index(drop=True)
+            filtro_vaca=df_resumido["VACA"].isin(id_vacas)
+            df_resumido=df_resumido[filtro_vaca]
+
+            columnas = df_resumido.columns.drop("VACA")
+
+            lista = []
+
+            for vaca, grupo in df_resumido.groupby("VACA", sort=False):
+                # Encabezado de cada vaca
+                encabezado = pd.DataFrame( [["------------->","Datos de la vaca: " +vaca, "<--------------------------------"]],columns=columnas )
+                # Agregar encabezado y registros
+                lista.append(encabezado)
+                lista.append(grupo[columnas])
+            # Unir todos los bloques
+            if len(lista)>0:
+                df_resumido = pd.concat(lista, ignore_index=True)
+            nombre_pdf=("Historial_Vacas_Resumido")
+            generar_informe.generar_pdf_multiple(["Historial de vacas resumido"],[df_resumido],nombre_pdf)
+                                                   
+
+        else:
+            
+            nombre_pdf = ("Informe_Vaca")
+            textos_final=[]
+            informes_final=[]
+            informacion_partos_vacas=buscar.numeros(df_cria,df_ganado_puro)
+            df_ultimo_parto=buscar.ultimo_parto(df_cria)
+            #se crea el dataframe de los resumidos
+        
+            for id_vaca in id_vacas:
+                
+                
+                if id_vaca in df_ultimo_parto["VACA"].values:
+                    ultimo_parto=df_ultimo_parto[df_ultimo_parto["VACA"]==id_vaca].values[0,3]
+                else:
+                    ultimo_parto="no tiene partos registrados"
+                #informacion de los partos
+                informacion_partos=informacion_partos_vacas[informacion_partos_vacas["VACA"]==id_vaca]
+
+                
+                #se agrega solo los resumidos
+                
+                df_vaca_embriones=df_embriones[df_embriones["RECEPTORA"]==id_vaca]
+
+                df_vaca_servicios=df_servicios[df_servicios["VACA"]==id_vaca]
+
+                df_vaca_inseminacion=df_inseminacion[df_inseminacion["ID"]==id_vaca]    
+                informacion_vaca = df_animal[df_animal["ID"] == id_vaca].iloc[0]
+                texto_vaca = ( "La Vaca identificada " + str(id_vaca) +
+                        " de la raza " + str(informacion_vaca["RAZA"]) + " " +
+                        buscar.calcular_edad(informacion_vaca["FECHA_NACIMIENTO"])
+                        +", su ultimo parto fue hace "+ultimo_parto)
+        
+                informacion_partos=informacion_partos[informacion_partos["VACA"]==id_vaca]
+            
+                if len(df_vaca_embriones)>0:
+                    prenez_embriones=len(df_vaca_embriones[df_vaca_embriones["X1"]=="p+"])
+                    protocolos=len(df_vaca_embriones)
+                    
+                else:
+                    prenez_embriones=0
+                    protocolos=0
+                numero_prenez=(prenez_embriones
+                            +len(df_vaca_inseminacion[df_vaca_inseminacion["CONFIRMACION"]=="p+"])+
+                            len(df_vaca_servicios[df_vaca_servicios["ESTADO"]=="p+"]))
+                numero_intentos_prenez=(protocolos+len(df_vaca_inseminacion)
+                                                +len(df_vaca_servicios))
+                        
+                
+                if numero_prenez>0:
+                    texto_preñez=". Se requieren "+str(round(numero_intentos_prenez/numero_prenez))+" intentos para lograr una preñez"
+                else:
+                    texto_preñez=". No se tienen datos suficientes para determinar cuantos intentos se necesitan para lograr una preñez"
+
+                #ARREGLO DF PARTOS
+                informacion_partos=informacion_partos.rename(columns={"FECHA_NACIMIENTO": "FECHA_PARTO"})
+                informacion_partos=informacion_partos.rename(columns={"EDAD": "TIEMPO_ENTRE_PARTOS"})
+                informacion_partos = informacion_partos.reset_index(drop=True)
+
+                for tiempo in range(len(informacion_partos)):
+
+                    if tiempo > 0:
+                        fecha2 = pd.to_datetime(informacion_partos.iloc[tiempo, 4])
+                        fecha1 = pd.to_datetime(informacion_partos.iloc[tiempo-1, 4])
+                        
+
+                        edad = relativedelta(fecha2, fecha1)
+
+                        informacion_partos.at[tiempo, 'TIEMPO_ENTRE_PARTOS'] = (
+                            f"{edad.years} años, {edad.months} meses y {edad.days} días"
                         )
 
-                embriones_resumido=df_embriones.iloc[:,[4,3,9]]
-                embriones_resumido["PROCESO"]="Transferencia de embrión"
-                embriones_resumido = embriones_resumido.rename(
-                                                columns={
-                                                "RECEPTORA": "VACA",
-                                                "FECHA_TRANSFERENCIA": "FECHA PROCESO",
-                                                "X1": "RESULTADO",
-                                            }
-                                        )
-
-                servicos_resumido=df_servicios.iloc[:,[0,2,4]]
-                servicos_resumido["PROCESO"]="Servicio toro"
-
-                servicos_resumido= servicos_resumido.rename(
-                                                                columns={
-                                                                
-                                                                "FECHA_SERVICIO": "FECHA PROCESO",
-                                                                "ESTADO": "RESULTADO",
-                                                            }
-                                                        )
+                    else:
+                        informacion_partos.at[tiempo, 'TIEMPO_ENTRE_PARTOS'] = "No aplica"
                 
-                inseminacion_resumido=df_inseminacion.iloc[:,[1,0,4]]
-                inseminacion_resumido["PROCESO"]="Inseminación"
-
-                inseminacion_resumido= inseminacion_resumido.rename(
-                        columns={
-                        "ID": "VACA",
-                        
-                        "FECHA": "FECHA PROCESO",
-                        "CONFIRMACION": "RESULTADO",
-                    }
-                )
-
-                df_resumido = pd.concat([partos_resumido,embriones_resumido,servicos_resumido,inseminacion_resumido], ignore_index=True)
-                col_1 = df_resumido.columns[0]
-                col_2 = df_resumido.columns[1]
-
-                df_resumido= df_resumido.sort_values(by=[col_1, col_2], ascending=[True, True]).reset_index(drop=True)
-                filtro_vaca=df_resumido["VACA"].isin(id_vacas)
-                df_resumido=df_resumido[filtro_vaca]
-
-                columnas = df_resumido.columns.drop("VACA")
-
-                lista = []
-
-                for vaca, grupo in df_resumido.groupby("VACA", sort=False):
-                    # Encabezado de cada vaca
-                    encabezado = pd.DataFrame( [["------------->","Datos de la vaca: " +vaca, "<--------------------------------"]],columns=columnas )
-                    # Agregar encabezado y registros
-                    lista.append(encabezado)
-                    lista.append(grupo[columnas])
-                # Unir todos los bloques
-                if len(lista)>0:
-                    df_resumido = pd.concat(lista, ignore_index=True)
-                nombre_pdf=("Historial_Vacas_Resumido")
-                generar_informe.generar_pdf_multiple(["Historial de vacas resumido"],[df_resumido],nombre_pdf)
+                df_resumido=informacion_partos.iloc[:,[0,1]]
+                informes_final.append(informacion_partos.iloc[:,[0,1,2,4,5,6]])
                 
-                                
-
-            else:
-                
-                nombre_pdf = ("Informe_Vaca")
-                textos_final=[]
-                informes_final=[]
-                informacion_partos_vacas=buscar.numeros(df_cria,df_ganado_puro)
-                df_ultimo_parto=buscar.ultimo_parto(df_cria)
-                #se crea el dataframe de los resumidos
+                informes_final.append(df_vaca_embriones.iloc[:,[0,1,2,3,8,9,10]])
+                informes_final.append(df_vaca_inseminacion.drop(columns=["ID"]))
+                informes_final.append(df_vaca_servicios.iloc[:, 1:])
+                textos_final.append(texto_vaca+texto_preñez+"\nHistorial de partos")
+                textos_final.append("Resumen de procesos de embrion")
+                textos_final.append("Historial inseminación")
+                textos_final.append("Historial de servicios")
             
-                for id_vaca in id_vacas:
-                    
-                    
-                    if id_vaca in df_ultimo_parto["VACA"].values:
-                        ultimo_parto=df_ultimo_parto[df_ultimo_parto["VACA"]==id_vaca].values[0,3]
-                    else:
-                        ultimo_parto="no tiene partos registrados"
-                    #informacion de los partos
-                    informacion_partos=informacion_partos_vacas[informacion_partos_vacas["VACA"]==id_vaca]
-
-                    
-                    #se agrega solo los resumidos
-                    
-                    df_vaca_embriones=df_embriones[df_embriones["RECEPTORA"]==id_vaca]
-
-                    df_vaca_servicios=df_servicios[df_servicios["VACA"]==id_vaca]
-
-                    df_vaca_inseminacion=df_inseminacion[df_inseminacion["ID"]==id_vaca]    
-                    informacion_vaca = df_animal[df_animal["ID"] == id_vaca].iloc[0]
-                    texto_vaca = ( "La Vaca identificada " + str(id_vaca) +
-                            " de la raza " + str(informacion_vaca["RAZA"]) + " " +
-                            buscar.calcular_edad(informacion_vaca["FECHA_NACIMIENTO"])
-                            +", su ultimo parto fue hace "+ultimo_parto)
-            
-                    informacion_partos=informacion_partos[informacion_partos["VACA"]==id_vaca]
-                
-                    if len(df_vaca_embriones)>0:
-                        prenez_embriones=len(df_vaca_embriones[df_vaca_embriones["X1"]=="p+"])
-                        protocolos=len(df_vaca_embriones)
-                        
-                    else:
-                        prenez_embriones=0
-                        protocolos=0
-                    numero_prenez=(prenez_embriones
-                                +len(df_vaca_inseminacion[df_vaca_inseminacion["CONFIRMACION"]=="p+"])+
-                                len(df_vaca_servicios[df_vaca_servicios["ESTADO"]=="p+"]))
-                    numero_intentos_prenez=(protocolos+len(df_vaca_inseminacion)
-                                                    +len(df_vaca_servicios))
-                            
-                    
-                    if numero_prenez>0:
-                        texto_preñez=". Se requieren "+str(round(numero_intentos_prenez/numero_prenez))+" intentos para lograr una preñez"
-                    else:
-                        texto_preñez=". No se tienen datos suficientes para determinar cuantos intentos se necesitan para lograr una preñez"
-
-                    #ARREGLO DF PARTOS
-                    informacion_partos=informacion_partos.rename(columns={"FECHA_NACIMIENTO": "FECHA_PARTO"})
-                    informacion_partos=informacion_partos.rename(columns={"EDAD": "TIEMPO_ENTRE_PARTOS"})
-                    informacion_partos = informacion_partos.reset_index(drop=True)
-
-                    for tiempo in range(len(informacion_partos)):
-
-                        if tiempo > 0:
-                            fecha2 = pd.to_datetime(informacion_partos.iloc[tiempo, 4])
-                            fecha1 = pd.to_datetime(informacion_partos.iloc[tiempo-1, 4])
+            generar_informe.generar_pdf_multiple(textos_final,informes_final,nombre_pdf)
+        with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
+        
+        if pdf_bytes:
+            st.pdf(pdf_bytes, height=700)
                             
 
-                            edad = relativedelta(fecha2, fecha1)
-
-                            informacion_partos.at[tiempo, 'TIEMPO_ENTRE_PARTOS'] = (
-                                f"{edad.years} años, {edad.months} meses y {edad.days} días"
-                            )
-
-                        else:
-                            informacion_partos.at[tiempo, 'TIEMPO_ENTRE_PARTOS'] = "No aplica"
-                    
-                    df_resumido=informacion_partos.iloc[:,[0,1]]
-                    informes_final.append(informacion_partos.iloc[:,[0,1,2,4,5,6]])
-                    
-                    informes_final.append(df_vaca_embriones.iloc[:,[0,1,2,3,8,9,10]])
-                    informes_final.append(df_vaca_inseminacion.drop(columns=["ID"]))
-                    informes_final.append(df_vaca_servicios.iloc[:, 1:])
-                    textos_final.append(texto_vaca+texto_preñez+"\nHistorial de partos")
-                    textos_final.append("Resumen de procesos de embrion")
-                    textos_final.append("Historial inseminación")
-                    textos_final.append("Historial de servicios")
-             
-                generar_informe.generar_pdf_multiple(textos_final,informes_final,nombre_pdf)
-                
-                
-            with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
-            with col2:
-                if st.download_button("Descargar PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
-                    st.rerun()
+        if st.download_button("Descargar PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
+            st.rerun()
+            
+            
 if st.session_state.informe_toros:
     st.markdown(
         "<h2 style='text-align: center;'>HISTORIAL DE LOS TOROS</h2>",
@@ -723,55 +727,55 @@ if st.session_state.informe_toros:
                           len(df_cria[(df_cria["TORO"]==i)&(pd.to_datetime(df_cria["FECHA_NACIMIENTO"]).dt.year==j)&(df_cria["SEXO"]=="hembra")])
                           ,str(j)]
                     contar+=1
-    col1, col2= st.columns(2)
-    with col1:
-        if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
-            
-            nombre_pdf = ("Informe_Toros")
-            texto1="En este informe se muestan las crias del toro"
-            texto2="En este informe se muestan las crias de los toros,"
-            texto3="en el año"
-            texto4="en los años"
-            texto_toros=""
-            contador_toros=1
-            
-            if len(filtro_toro)>1:  
-                for i in filtro_toro:
-                    if contador_toros-len(filtro_toro)==-1:
-                        texto_toros+=i+" y "
-                    elif contador_toros==len(filtro_toro):
-                                            texto_toros+=i
-                    else:
-                        texto_toros+=i+", "
-                    contador_toros+=1
-                    
+  
+    if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
+        
+        nombre_pdf = ("Informe_Toros")
+        texto1="En este informe se muestan las crias del toro"
+        texto2="En este informe se muestan las crias de los toros,"
+        texto3="en el año"
+        texto4="en los años"
+        texto_toros=""
+        contador_toros=1
+        
+        if len(filtro_toro)>1:  
+            for i in filtro_toro:
+                if contador_toros-len(filtro_toro)==-1:
+                    texto_toros+=i+" y "
+                elif contador_toros==len(filtro_toro):
+                                        texto_toros+=i
+                else:
+                    texto_toros+=i+", "
+                contador_toros+=1
                 
-                textof=texto2
-            else:
-                texto_toros=filtro_toro[0]
-                textof=texto1
-            texto_ano=""
-            contador_ano=1
-            if len(filtro_ano)>1:
-                for j in filtro_ano:
-                    if contador_ano-len(filtro_ano)==-1:
-                        texto_ano+=str(j)+" y "
-                    elif contador_ano==len(filtro_ano):
-                        texto_ano+=str(j)
-                    else:
-                        texto_ano+=str(j)+", "
-                    contador_ano+=1
-                textos=texto4
-            else:
-                texto_ano=str(filtro_ano[0])
-                textos=texto3
-            texto=[textof+" "+texto_toros+" "+textos+" "+texto_ano]
-            generar_informe.generar_pdf_multiple(texto,[df_crias_toro],nombre_pdf)
-               
-            with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
-            with col2:
-                if st.download_button("Descargar PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
-                    st.rerun()
+            
+            textof=texto2
+        else:
+            texto_toros=filtro_toro[0]
+            textof=texto1
+        texto_ano=""
+        contador_ano=1
+        if len(filtro_ano)>1:
+            for j in filtro_ano:
+                if contador_ano-len(filtro_ano)==-1:
+                    texto_ano+=str(j)+" y "
+                elif contador_ano==len(filtro_ano):
+                    texto_ano+=str(j)
+                else:
+                    texto_ano+=str(j)+", "
+                contador_ano+=1
+            textos=texto4
+        else:
+            texto_ano=str(filtro_ano[0])
+            textos=texto3
+        texto=[textof+" "+texto_toros+" "+textos+" "+texto_ano]
+        generar_informe.generar_pdf_multiple(texto,[df_crias_toro],nombre_pdf)
+            
+        with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
+        st.pdf(pdf_bytes)
+        
+        if st.download_button("Descargar PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
+            st.rerun()
 if st.session_state.informe_ganado_puro:
     st.markdown(
         "<h2 style='text-align: center;'>HISTORIAL DE LOS ANIMALES CON REGISTRO</h2>",
@@ -825,19 +829,18 @@ if st.session_state.informe_ganado_puro:
     raza=[elemento.lower() for elemento in raza]#convierto las fincas a minusculas para filtrarlas
     filtro_raza=df["RAZA"].isin(raza)
     df=df[filtro_raza]   
-    col1, col2= st.columns(2)
-    with col1:
-        if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
-            df=df[pd.to_datetime(df["FECHA_NACIMIENTO"])>=fecha]        
-            df=[df.sort_values(by="ID").reset_index(drop=True)]
-            texto=[("En este informe se muestran todos los animales puros nacidos apartir de la fecha: "+fecha
-            +", total de animales "+str(len(df)))]
-            nombre_pdf = ("Informe_Ganado_Puro")
-            generar_informe.generar_pdf_multiple(texto,df,nombre_pdf)
-            with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
-            with col2:
-                if st.download_button("Descargar PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
-                    st.rerun() 
+  
+    if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
+        df=df[pd.to_datetime(df["FECHA_NACIMIENTO"])>=fecha]        
+        df=[df.sort_values(by="ID").reset_index(drop=True)]
+        texto=[("En este informe se muestran todos los animales puros nacidos apartir de la fecha: "+fecha
+        +", total de animales "+str(len(df)))]
+        nombre_pdf = ("Informe_Ganado_Puro")
+        generar_informe.generar_pdf_multiple(texto,df,nombre_pdf)
+        with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
+        st.pdf(pdf_bytes)
+        if st.download_button("Descargar PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
+            st.rerun() 
 if st.session_state.informe_embriones:
     st.markdown(
         "<h2 style='text-align: center;'>HISTORIAL DE EMBRIONES</h2>",
@@ -861,24 +864,24 @@ if st.session_state.informe_embriones:
         )
     finca=[elemento.lower() for elemento in finca]#convierto las fincas a minusculas para filtrarlas
     
-    col1, col2= st.columns(2)
-    with col1:
-        if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
-      
-            informe=buscar.informe_embriones(df,fecha,finca)
-    
-            informedf=[informe[0].sort_values(by="X1").reset_index(drop=True),informe[9],informe[10]]
-            texto=[("En este informe se muestran todos los procesos de embrion en las fechas selecionadas, se sincronizaron "+informe[1]+" vacas de las cuales hubo un total de "+informe[2]+" vacas preñadas "+
-                    "equivalente al "+informe[3]+"%, un total de "+informe[4]+" vacas vacias equivalente al " 
-                    +informe[5]+"%, un total de "+informe[6]+" rechazaron el protocolo, equivalente al "+informe[7]+"%,"+" tasa de concepción "+informe[8]+"%"),"Tabla resumen donadoras","Tabla resumen reproductores"]
 
-            nombre_pdf = ("Informe_Embriones")
-            generar_informe.generar_pdf_multiple(texto,informedf,nombre_pdf)
-            with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
-            with col2:
-                if st.download_button("Descargar PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
-                    cerrar(0)
-                    st.rerun() 
+    if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
+    
+        informe=buscar.informe_embriones(df,fecha,finca)
+
+        informedf=[informe[0].sort_values(by="X1").reset_index(drop=True),informe[9],informe[10]]
+        texto=[("En este informe se muestran todos los procesos de embrion en las fechas selecionadas, se sincronizaron "+informe[1]+" vacas de las cuales hubo un total de "+informe[2]+" vacas preñadas "+
+                "equivalente al "+informe[3]+"%, un total de "+informe[4]+" vacas vacias equivalente al " 
+                +informe[5]+"%, un total de "+informe[6]+" rechazaron el protocolo, equivalente al "+informe[7]+"%,"+" tasa de concepción "+informe[8]+"%"),"Tabla resumen donadoras","Tabla resumen reproductores"]
+
+        nombre_pdf = ("Informe_Embriones")
+        generar_informe.generar_pdf_multiple(texto,informedf,nombre_pdf)
+        with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
+        st.pdf(pdf_bytes)
+        
+        if st.download_button("Descargar PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
+            cerrar(0)
+                 
 if st.session_state.informe_receptoras:
     st.markdown(
         "<h2 style='text-align: center;'>HISTORIAL DE RECEPTORAS DE EMBRION</h2>",
@@ -897,30 +900,30 @@ if st.session_state.informe_receptoras:
     filtro_finca=df["FINCA"].isin(finca)
     df=df[filtro_finca]
     receptora=st.multiselect("RECEPTORA",df["RECEPTORA"].unique())
-    col1, col2= st.columns(2)
-    with col1:
-        if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
-            st.session_state.informe_receptoras=False
-            st.session_state.informes = False
-            informe=buscar.informe_receptoras(df)
-            filtro_finca=informe["FINCA"].isin(finca)
-            informe=informe[filtro_finca]
-            if not receptora:
-                informe=informe
-            else:
-                filtro_receptora=informe["RECEPTORA"].isin(receptora)
-                informe=informe[filtro_receptora]
-            
-            texto=[("Se muestran todas las receptoras que hay en la ganadería \neste informe fue generado en la fecha: "+str(datetime.today().date())
-                   +"\np+: Preñada, v: Vacia, rp: No respondío al protocolo"
-            )]
-            nombre_pdf=("informe_receptoras")
-            generar_informe.generar_pdf_multiple(texto,[informe],nombre_pdf)
-            
-            with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
-            with col2:
-                if st.download_button("DESCARGAR PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
-                    st.rerun()           
+
+    if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
+        st.session_state.informe_receptoras=False
+        st.session_state.informes = False
+        informe=buscar.informe_receptoras(df)
+        filtro_finca=informe["FINCA"].isin(finca)
+        informe=informe[filtro_finca]
+        if not receptora:
+            informe=informe
+        else:
+            filtro_receptora=informe["RECEPTORA"].isin(receptora)
+            informe=informe[filtro_receptora]
+        
+        texto=[("Se muestran todas las receptoras que hay en la ganadería"
+                +"\np+: Preñada, v: Vacia, rp: No respondío al protocolo"
+        )]
+        nombre_pdf=("informe_receptoras")
+        generar_informe.generar_pdf_multiple(texto,[informe],nombre_pdf)
+        
+        with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
+        st.pdf(pdf_bytes)
+    
+        if st.download_button("DESCARGAR PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
+            st.rerun()           
 if st.session_state.ultimo_parto:
     st.markdown(
         "<h2 style='text-align: center;'>HISTORIAL ULTIMO PARTO DE LAS VACAS</h2>",
@@ -936,24 +939,24 @@ if st.session_state.ultimo_parto:
     tiempo_en_meses=st.selectbox("MESES TRASCURRIDOS",[0,1,2,3,4,5,6,7,8,9,10,11,12])
     hoy = datetime.today()
     mes_desde_el_parto=hoy - relativedelta(months=tiempo_en_meses)
-    col1, col2= st.columns(2)
-    with col1:
-        if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
-            informe=buscar.ultimo_parto(df_cria)
-            texto=[("En este reporte se muestra el tiempo trasncurrido desde el ultimo parto, para todas las vacas que tienen más de "
-            +str(tiempo_en_meses)+" meses de parida")]
+   
+    if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
+        informe=buscar.ultimo_parto(df_cria)
+        texto=[("En este reporte se muestra el tiempo trasncurrido desde el ultimo parto, para todas las vacas que tienen más de "
+        +str(tiempo_en_meses)+" meses de parida")]
 
-            nombre_pdf=("ultimo_parto")
-            filtro_finca=informe["FINCA"].isin(finca)
-            informe=informe[filtro_finca]
-            informe=informe[pd.to_datetime(informe["ULTIMO_PARTO"])<=mes_desde_el_parto]
-            
-            generar_informe.generar_pdf_multiple(texto,[informe],nombre_pdf)
-            
-            with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
-            with col2:
-                if st.download_button("DESCARGAR PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
-                    st.rerun() 
+        nombre_pdf=("ultimo_parto")
+        filtro_finca=informe["FINCA"].isin(finca)
+        informe=informe[filtro_finca]
+        informe=informe[pd.to_datetime(informe["ULTIMO_PARTO"])<=mes_desde_el_parto]
+        
+        generar_informe.generar_pdf_multiple(texto,[informe],nombre_pdf)
+        
+        with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
+        st.pdf(pdf_bytes)
+        
+        if st.download_button("DESCARGAR PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
+            st.rerun() 
 if st.session_state.informe_inseminacion:
     st.markdown(
         "<h2 style='text-align: center;'>HISTORIAL DE INSEMINACION</h2>",
@@ -990,31 +993,31 @@ if st.session_state.informe_inseminacion:
     df=df.sort_values(by=["#PROTOCOLOS","FECHA"])
 
                 
-    col1, col2= st.columns(2)
-    with col1:
-        if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
-            
-            
-            cantidad=len(df["ID"].unique())
-            cantidad_procesos=len(df)
-            cantidad_pendiente=len(df[df["CONFIRMACION"]=="pendiente"])
-            cantidad_positiva=len(df[df["CONFIRMACION"]=="p+"])
-            porcentaje=round(cantidad_positiva*100/(cantidad))
-            
-            textos=[("En este informe se muestra el historial de inseminación, cantidad de vacas "+str(cantidad)
-                     +" cantidad de procesos "+str(cantidad_procesos)
-                     +" porcentaje de efectividad "+str(porcentaje)+"% "
-            +"animales pendientes por palpación "+str(cantidad_pendiente)
-            +"\neste informe fue generado en la fecha: "+str(datetime.today().date()))]
-           
-            nombre_pdf="informe_inseminacion"
-            
-            
-            generar_informe.generar_pdf_multiple(textos,[df],nombre_pdf)
-            with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
-            with col2:
-                if st.download_button("Descargar PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
-                    st.rerun()
+
+    if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
+        
+        
+        cantidad=len(df["ID"].unique())
+        cantidad_procesos=len(df)
+        cantidad_pendiente=len(df[df["CONFIRMACION"]=="pendiente"])
+        cantidad_positiva=len(df[df["CONFIRMACION"]=="p+"])
+        porcentaje=round(cantidad_positiva*100/(cantidad))
+        
+        textos=[("En este informe se muestra el historial de inseminación, cantidad de vacas "+str(cantidad)
+                    +" cantidad de procesos "+str(cantidad_procesos)
+                    +" porcentaje de efectividad "+str(porcentaje)+"% "
+        +"animales pendientes por palpación "+str(cantidad_pendiente)
+        +"\neste informe fue generado en la fecha: "+str(datetime.today().date()))]
+        
+        nombre_pdf="informe_inseminacion"
+        
+        
+        generar_informe.generar_pdf_multiple(textos,[df],nombre_pdf)
+        with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
+        st.pdf(pdf_bytes)
+       
+        if st.download_button("Descargar PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
+            st.rerun()
 if st.session_state.vacas_prennadas:
     st.markdown(
         "<h2 style='text-align: center;'>VACAS PREÑADAS</h2>",
@@ -1033,26 +1036,26 @@ if st.session_state.vacas_prennadas:
     hoy = datetime.now().date()
     fin_de_ano = datetime(hoy.year, 12, 31).date()
     dias_faltantes = (fin_de_ano - hoy).days
-    col1, col2= st.columns(2)
-    with col1:
-        if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
-            
-            df=buscar.prennez(df_cria,df_embriones,df_inseminacion,df_servicios,df_palpacion)
-            filtro_finca=df["FINCA"].isin(finca)
-            df=df[filtro_finca]
-            cantidad=len(df)
-            cantidad_este_anno=len(df[df["DIAS_DE_PREÑADA"]+dias_faltantes>295])
-            revision=len(df[df["DIAS_DE_PREÑADA"]>280])
-            textos=["Hay una cantidad de "+str(cantidad)+" vacas preñadas, de las cuales se"
-            " espera que "+str(cantidad_este_anno)+" tengan su parto antes de finalizar\nel año, "
-            +str(revision)+" deben llevarse al potrero de parato para estar bajo revisión diaria"]
-            nombre_pdf="informe_vacas_preñadas"
+    if st.button("GENERAR INFORME",use_container_width=True,type="tertiary"):
         
-            generar_informe.generar_pdf_multiple(textos,[df],nombre_pdf)
-            with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
-            with col2:
-                if st.download_button("DESCARGAR PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
-                    st.rerun()
+        df=buscar.prennez(df_cria,df_embriones,df_inseminacion,df_servicios,df_palpacion)
+        filtro_finca=df["FINCA"].isin(finca)
+        df=df[filtro_finca]
+        cantidad=len(df)
+        cantidad_este_anno=len(df[df["DIAS_DE_PREÑADA"]+dias_faltantes>295])
+        revision=len(df[df["DIAS_DE_PREÑADA"]>280])
+        textos=["Hay una cantidad de "+str(cantidad)+" vacas preñadas, de las cuales se"
+        " espera que "+str(cantidad_este_anno)+" tengan su parto antes de finalizar\nel año, "
+        +str(revision)+" deben llevarse al potrero de parato para estar bajo revisión diaria"]
+        nombre_pdf="informe_vacas_preñadas"
+    
+        generar_informe.generar_pdf_multiple(textos,[df],nombre_pdf)
+        with open(nombre_pdf + ".pdf", "rb") as file:pdf_bytes = file.read()
+        st.pdf(pdf_bytes)
+    
+        if st.download_button("DESCARGAR PDF",pdf_bytes,file_name=nombre_pdf + ".pdf",mime="application/pdf",use_container_width=True,type="tertiary"):
+            st.rerun()
+
 #INICIO REPORTES
 if st.button("REPORTES",use_container_width=True,type="primary"):
     cerrar(17)
@@ -1519,6 +1522,4 @@ if st.session_state.graficos:
  
 
 
-
-
-    
+          
