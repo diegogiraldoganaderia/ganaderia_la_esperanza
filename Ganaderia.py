@@ -397,8 +397,7 @@ class Buscador:
       total_prenadas=len(df[df["X1"]=="p+"])
       porcentaje_p=round((total_prenadas*100/total),1)
       total_vacias=len(df[df["X1"]=="v"])
-      if total_vacias<1:
-         total_vacias=1
+
       porcentaje_v=round((total_vacias*100/total),1)
       total_rp=len(df[df["X1"]=="rp"])
       porcentaje_rp=round((total_rp*100/total),1)
