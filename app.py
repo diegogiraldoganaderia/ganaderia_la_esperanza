@@ -16,7 +16,28 @@ buscar = Buscador()
 nacimientos = Agregar_Eliminar()
 generar_informe=Informes()
 from acasalamiento import mostrar_acasalamiento
-
+#estilo para los subheader
+st.markdown("""
+<style>
+    /* Aplica a cualquier subheader (h3) dentro de la app */
+    [data-testid="stAppViewContainer"] h3,
+    [data-testid="stAppViewContainer"] h3 span,
+    [data-testid="stAppViewContainer"] h3 p {
+        color: #f0f0f0 !important;
+        text-shadow: 2px 2px 4px #000000 !important;
+    }
+</style>
+""", unsafe_allow_html=True)
+#estilo para los metric
+st.html("""
+<style>
+[data-testid="stMetricLabel"] {
+    font-size: 22px !important;
+    font-weight: bold !important;
+    text-shadow: 5px 5px 5px rgba(0, 0, 0, 0.9);
+}
+</style>
+""")
 #direccion web 
 st.set_page_config(
     page_title="Ganadería Vanguardia",
@@ -99,7 +120,7 @@ def set_local_bg(image_path):
 set_local_bg(r"fondo.png")
 #logo
 #menú
-st.header("MENÚ")
+st.subheader("MENÚ")
 
 
 #FORMULARIOS GENERALES CERRADOS
@@ -1248,7 +1269,7 @@ if st.session_state.acasalamiento:
         # Dividimos en filas
         filas = texto.splitlines()
         
-
+       
         df_catalogo=pd.DataFrame(columns=["ID",
         "PADRE",
         "MADRE",
@@ -1268,8 +1289,15 @@ if st.session_state.acasalamiento:
         for n_fila in range(len(filas)):
             if "Fh Genomica:" in filas[n_fila]:
                 break
-                
-        df_catalogo.loc[0]=[filas[4]+" "+filas[8]+" "+filas[2],
+
+        for n_filaname in range(len(filas)):
+            if "Nombre" in filas[n_filaname]:
+                break
+        for n_number in range(len(filas)):
+            if "Número" in filas[n_number]:
+                        break
+                        
+        df_catalogo.loc[0]=[filas[n_filaname-1]+" "+filas[n_number+1]+" "+filas[2],
         filas[n_fila+1],filas[n_fila+2],filas[n_fila+5],filas[n_fila+6],filas[n_fila+7],
         filas[n_fila+8],filas[n_fila+9],filas[n_fila+10],filas[n_fila+11],
         filas[n_fila+12],filas[n_fila+13],filas[n_fila+14],filas[n_fila+15],

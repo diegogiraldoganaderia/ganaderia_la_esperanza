@@ -224,7 +224,9 @@ def _verificar_columnas(df, nombre):
 
 
 def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
-    st.subheader("Evaluacion de acasalamientos por pedigri")
+    st.subheader("Evaluacion de acasalamientos por pedigri",divider="grey")
+   
+
 
     if not (
         _verificar_columnas(df_catalogo_vacas, "vacas")
@@ -254,7 +256,8 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
     u_prec_f, u_evit_f = u_prec / 100, u_evit / 100
 
     # --- Seleccion de la vaca ----------------------------------------------
-    vaca_id = st.selectbox("Vaca", sorted(ped_vacas), key="acas_vaca")
+    st.subheader("Selecione una Vaca",divider="grey")
+    vaca_id = st.selectbox("", sorted(ped_vacas), key="acas_vaca")
     items_vaca = ped_vacas[vaca_id]
 
     # --- Tabla de todos los toros contra esa vaca ---------------------------
@@ -279,12 +282,12 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
     )
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Pedigri de la vaca conocido", f"{completitud(items_vaca) * 100:.0f}%")
-    m2.metric("Toros aceptables", int((tabla["Estado"] == "Aceptable").sum()))
-    m3.metric("Toros con precaucion", int((tabla["Estado"] == "Precaucion").sum()))
-    m4.metric("Toros a evitar", int((tabla["Estado"] == "Evitar").sum()))
+    m1.metric("**Pedigri de la vaca conocido**", f"{completitud(items_vaca) * 100:.0f}%", border=True)
+    m2.metric("**Toros aceptables**", int((tabla["Estado"] == "Aceptable").sum()), border=True)
+    m3.metric("**Toros con precaucion**", int((tabla["Estado"] == "Precaucion").sum()), border=True)
+    m4.metric("**Toros a evitar**", int((tabla["Estado"] == "Evitar").sum()), border=True)
 
-    st.markdown("**Toros ordenados de menor a mayor endogamia esperada**")
+    st.subheader("Toros ordenados por endogamia esperada")
     estilo = tabla.style.apply(_estilo_estado, subset=["Estado"]).format(
         {
             "Endogamia aprox. (%)": "{:.2f}",
@@ -295,18 +298,18 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
     _mostrar_tabla(estilo)
 
     # --- Detalle de un toro -------------------------------------------------
-    st.markdown("---")
-    toro_id = st.selectbox(
-        "Toro para ver el detalle", tabla["Toro"].tolist(), key="acas_toro"
+    st.subheader("Selecione un Toro",divider="grey")
+    toro_id = st.selectbox("",
+         tabla["Toro"].tolist(), key="acas_toro"
     )
     items_toro = ped_toros[toro_id]
     f, det = calcular_pareja(items_toro, items_vaca)
 
     d1, d2, d3, d4 = st.columns(4)
-    d1.metric("Endogamia aprox. de la cria", f"{f * 100:.2f}%")
-    d2.metric("Parentesco aprox. toro-vaca", f"{2 * f * 100:.2f}%")
-    d3.metric("Ancestros comunes", len({d["Ancestro"] for d in det}))
-    d4.metric("Estado", clasificar(f, u_prec_f, u_evit_f))
+    d1.metric("**Endogamia aprox. de la cria**", f"{f * 100:.2f}%", border=True)
+    d2.metric("**Parentesco aprox. toro-vaca**", f"{2 * f * 100:.2f}%", border=True)
+    d3.metric("**Ancestros comunes**", len({d["Ancestro"] for d in det}), border=True)
+    d4.metric("**Estado**", clasificar(f, u_prec_f, u_evit_f), border=True)
 
     # Avisos de calidad de datos
     if toro_id == vaca_id:
@@ -336,11 +339,13 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
     comunes = sorted({d["Ancestro"] for d in det})
     colores = {a: PALETA_ANCESTROS[i % len(PALETA_ANCESTROS)] for i, a in enumerate(comunes)}
 
-    st.markdown(f"**Pedigri del acasalamiento: toro {toro_id} x vaca {vaca_id}**")
+    st.subheader("Pedigri del acasalamiento",divider="grey")
+    st.subheader(f" Toro: {toro_id}")
+    st.subheader(f" Vaca: {vaca_id}")
     _mostrar_tabla(_tabla_pedigri_unida(items_toro, items_vaca, colores))
 
     if det:
-        st.markdown("**Ancestros comunes (cada fila es un camino)**")
+        st.subheader("Ancestros comunes (cada fila es un camino)")
         df_det = pd.DataFrame(det).sort_values("Aporte", ascending=False)
         df_det["Aporte a la endogamia (%)"] = df_det["Aporte"] * 100
         df_det = df_det.drop(columns="Aporte")
