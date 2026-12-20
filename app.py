@@ -10,11 +10,12 @@ import numpy as np
 from supabase import create_client
 import streamlit.components.v1 as components
 import calendar
-
+import fitz
 #objetos
 buscar = Buscador()
 nacimientos = Agregar_Eliminar()
 generar_informe=Informes()
+from acasalamiento import mostrar_acasalamiento
 
 #direccion web 
 st.set_page_config(
@@ -173,6 +174,8 @@ if "ultimo_parto" not in st.session_state:
 if "vacas_prennadas" not in st.session_state:
     st.session_state.vacas_prennadas=False
 
+if "acasalamiento" not in st.session_state:
+    st.session_state.acasalamiento=False
 
 def cerrar(x):
    
@@ -298,6 +301,11 @@ def cerrar(x):
     else:
         st.session_state.agregar_datos_servicios=False
 
+    if x==25:
+        st.session_state.acasalamiento=True
+    else:
+        st.session_state.acasalamiento=False
+
         
     st.rerun()
 
@@ -388,7 +396,7 @@ button[kind="tertiary"] {
 
 if st.button("🚀  INICIO",use_container_width=True,type="primary"):
     
-    cerrar(25)
+    cerrar(0)
     st.rerun()
    
 #INICIO INFORMES
@@ -1111,22 +1119,25 @@ if st.session_state.reproduccion_produccion:
     "INGRESE LA CONTRASEÑA",
     type="password")
 
-    col1, col2= st.columns(2)
+    col1, col2, col3= st.columns(3)
     with col1:
         if st.button("AGREGAR NACIMIENTO",use_container_width=True) and password=="h": 
            cerrar(8)
     with col2:
         if st.button("AGREGAR INSEMINACION",use_container_width=True) and password=="h":
             cerrar(9)
-    with col1:
+    with col3:
         if st.button("AGREGAR PALPACION",use_container_width=True) and password=="h":
             cerrar(10)
-    with col2:
+    with col1:
         if st.button("AGREGAR EMBRIONES",use_container_width=True) and password=="h":
             cerrar(23)
-    with col1:
+    with col2:
         if st.button("AGREGAR SERVICIOS",use_container_width=True) and password=="h":
             cerrar(24)
+    with col3:
+        if st.button("ACASALAMIENTO",use_container_width=True):
+            cerrar(25)
 if st.session_state.registro_nacimientos: 
     vaca = st.text_input("ID de la vaca").lower()
     fn = st.date_input("Fecha nacimiento")
@@ -1222,6 +1233,79 @@ if st.session_state.agregar_datos_servicios:
         if st.success("Guardado"):
             cerrar(0)
             st.rerun()
+if st.session_state.acasalamiento:
+    df_catalogo_vacas=pd.DataFrame(supabase.table("CATALOGO_VACAS").select("*").execute().data)
+    df_catalogo_vacas=df_catalogo_vacas.drop(columns=["index"])
+    df_catalogo_toros=pd.DataFrame(supabase.table("CATALOGO_TOROS").select("*").execute().data)
+    df_catalogo_toros=df_catalogo_toros.drop(columns=["index"])
+
+    archivo = st.file_uploader("SUBE EL REGISTRO DEL ANIMAL", type=["pdf"])
+    if archivo is not None:# espera que haya archivo
+        doc = fitz.open(stream=archivo, filetype="pdf")
+        # Leemos solo la primera página (índice 0)
+        primera_pagina = doc[0]
+        texto = primera_pagina.get_text("text")
+        # Dividimos en filas
+        filas = texto.splitlines()
+        
+
+        df_catalogo=pd.DataFrame(columns=["ID",
+        "PADRE",
+        "MADRE",
+        "ABUELO_PATERNO",
+        "ABUELA_PATERNA",
+        "ABUELO_MATERNO",
+        "ABUELA_MATERNA",
+        "PADRE_ABUELO_PATERNO",
+        "MADRE_ABUELO_PATERNO",
+        "PADRE_ABUELA_PATERNA",
+        "MADRE_ABUELA_PATERNA",
+        "PADRE_ABUELO_MATERNO",
+        "MADRE_ABUELO_MATERNO",
+        "PADRE_ABUELA_MATERNA",
+        "MADRE_ABUELA_MATERNA"                                
+                        ])
+        for n_fila in range(len(filas)):
+            if "Fh Genomica:" in filas[n_fila]:
+                break
+                
+        df_catalogo.loc[0]=[filas[4]+" "+filas[8]+" "+filas[2],
+        filas[n_fila+1],filas[n_fila+2],filas[n_fila+5],filas[n_fila+6],filas[n_fila+7],
+        filas[n_fila+8],filas[n_fila+9],filas[n_fila+10],filas[n_fila+11],
+        filas[n_fila+12],filas[n_fila+13],filas[n_fila+14],filas[n_fila+15],
+        filas[n_fila+16]]
+   
+    
+    
+ 
+   
+
+        tipo_animal= st.pills(
+                    "TIPO DE ANIMAL",["VACA","TORO"] ,
+                
+                    width="stretch"
+                )
+        if tipo_animal=="VACA":
+            
+            df_catalogo_vacas=pd.concat([df_catalogo_vacas,df_catalogo],ignore_index=True)
+            st.write(df_catalogo_vacas)
+            dataframes_guardar=[]
+            dataframes_guardar.append(("CATALOGO_VACAS",df_catalogo_vacas))
+        elif tipo_animal=="TORO":
+        
+            df_catalogo_toros=pd.concat([df_catalogo_toros,df_catalogo],ignore_index=True)
+            st.write(df_catalogo_toros)
+            dataframes_guardar=[]
+            dataframes_guardar.append(("CATALOGO_TOROS",df_catalogo_toros))
+
+        if st.button("GUARDAR",use_container_width=True):
+            nacimientos.guardar(dataframes_guardar)
+            if st.success("GUARDADO"):
+                cerrar(0)
+                st.rerun()
+
+
+    mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros)
             
 #FINAL REPRODUCCIÓN Y PRODUCCIÓN
 #-------------------------------------------------------------------------
@@ -1279,9 +1363,9 @@ if st.button("🗃️ MODIFICAR BASE DATOS",use_container_width=True,type="prima
     
     cerrar(14)   
 if st.session_state.modificar_df:
-    (df_animal,df_partos,df_cria,df_embriones,df_inseminacion,df_fincas,df_toros,
-                df_razas,df_ganado_puro,df_servicios,df_protocolo,df_informe_crias,
-                df_informe_vaca,df_palpacion,df_correccion)=actualizar_datos()
+    (df_animal,df_partos,df_cria,df_embriones,df_inseminacion,df_fincas,df_toros,df_razas,df_ganado_puro,
+df_servicios,df_protocolo,df_informe_crias,df_informe_vaca,df_palpacion,df_correccion,df_donadoras,df_acasalamiento)=actualizar_datos()
+
     
     password = st.text_input( "INGRESE LA CONTRASEÑA", type="password")
     dataframes_guardar = []
