@@ -142,6 +142,10 @@ def calcular_pareja(items_toro, items_vaca):
         for col_v, gen_v in por_id_vaca.get(aid, []):
             if col_t == COL_ID and col_v == COL_ID:
                 continue  # mismo ID en ambos catalogos: se avisa aparte
+            if gen_v+gen_t<4:
+                aporte=0.5 ** (gen_t + gen_v + 1)
+            else:
+                aporte=0
             detalle.append(
                 {
                     "Ancestro": aid,
@@ -149,7 +153,7 @@ def calcular_pareja(items_toro, items_vaca):
                     "Gen. toro": gen_t,
                     "Posicion en la vaca": etiqueta(col_v),
                     "Gen. vaca": gen_v,
-                    "Aporte": 0.5 ** (gen_t + gen_v + 1),
+                    "Aporte":aporte,
                 }
             )
     f = sum(d["Aporte"] for d in detalle)
