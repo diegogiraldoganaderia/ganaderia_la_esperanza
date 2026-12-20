@@ -7,3 +7,4 @@ plotly
 supabase
 fpdf==1.7.2
 streamlit[pdf]
+PyMuPDF
