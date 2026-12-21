@@ -125,11 +125,35 @@ def ancestros_repetidos(items):
 # ---------------------------------------------------------------------------
 # Calculo
 # ---------------------------------------------------------------------------
+# Posiciones que hay que recorrer desde el animal ANTES de llegar a cada ancestro
+CAMINOS = {
+    COL_ID: [],
+    "PADRE": [COL_ID],
+    "MADRE": [COL_ID],
+    "ABUELO_PATERNO": [COL_ID, "PADRE"],
+    "ABUELA_PATERNA": [COL_ID, "PADRE"],
+    "ABUELO_MATERNO": [COL_ID, "MADRE"],
+    "ABUELA_MATERNA": [COL_ID, "MADRE"],
+    "PADRE_ABUELO_PATERNO": [COL_ID, "PADRE", "ABUELO_PATERNO"],
+    "MADRE_ABUELO_PATERNO": [COL_ID, "PADRE", "ABUELO_PATERNO"],
+    "PADRE_ABUELA_PATERNA": [COL_ID, "PADRE", "ABUELA_PATERNA"],
+    "MADRE_ABUELA_PATERNA": [COL_ID, "PADRE", "ABUELA_PATERNA"],
+    "PADRE_ABUELO_MATERNO": [COL_ID, "MADRE", "ABUELO_MATERNO"],
+    "MADRE_ABUELO_MATERNO": [COL_ID, "MADRE", "ABUELO_MATERNO"],
+    "PADRE_ABUELA_MATERNA": [COL_ID, "MADRE", "ABUELA_MATERNA"],
+    "MADRE_ABUELA_MATERNA": [COL_ID, "MADRE", "ABUELA_MATERNA"],
+}
+
+
 def calcular_pareja(items_toro, items_vaca):
+    """Endogamia aproximada de la cria y detalle de los caminos que aportan.
+
+    Regla de Wright: un camino solo cuenta si el lado del toro y el lado de la
+    vaca no pasan por un mismo animal antes de llegar al ancestro comun.
     """
-    Devuelve (F, detalle). F es el coeficiente de endogamia aproximado de la cria
-    (fraccion, no porcentaje). detalle es una lista con un registro por camino comun.
-    """
+    ids_toro = {col: aid for col, _, aid in items_toro}
+    ids_vaca = {col: aid for col, _, aid in items_vaca}
+
     por_id_vaca = defaultdict(list)
     for col, gen, aid in items_vaca:
         if aid is not None:
@@ -139,25 +163,44 @@ def calcular_pareja(items_toro, items_vaca):
     for col_t, gen_t, aid in items_toro:
         if aid is None:
             continue
+
+        intermedios_t = {ids_toro[c] for c in CAMINOS[col_t]} - {None}
+
         for col_v, gen_v in por_id_vaca.get(aid, []):
             if col_t == COL_ID and col_v == COL_ID:
-                continue  # mismo ID en ambos catalogos: se avisa aparte
-            if gen_v+gen_t<4:
-                aporte=0.5 ** (gen_t + gen_v + 1)
-            else:
-                aporte=0
-            detalle.append(
-                {
-                    "Ancestro": aid,
-                    "Posicion en el toro": etiqueta(col_t),
-                    "Gen. toro": gen_t,
-                    "Posicion en la vaca": etiqueta(col_v),
-                    "Gen. vaca": gen_v,
-                    "Aporte":aporte,
-                }
-            )
+                continue
+
+            intermedios_v = {ids_vaca[c] for c in CAMINOS[col_v]} - {None}
+
+            # Si ambos caminos comparten un animal, este ancestro ya esta
+            # incluido en el calculo de ese animal mas cercano
+            if intermedios_t & intermedios_v:
+                continue
+
+            detalle.append({
+                "Ancestro": aid,
+                "Posicion en el toro": etiqueta(col_t),
+                "Gen. toro": gen_t,
+                "Posicion en la vaca": etiqueta(col_v),
+                "Gen. vaca": gen_v,
+                "Aporte": 0.5 ** (gen_t + gen_v + 1),
+            })
+
     f = sum(d["Aporte"] for d in detalle)
     return f, detalle
+
+
+def parientes_comunes(items_toro, items_vaca):
+    """Todos los animales que aparecen en ambos pedigries, aporten o no al calculo."""
+    ids_vaca = {aid for _, _, aid in items_vaca if aid is not None}
+    comunes = set()
+    for col_t, _, aid in items_toro:
+        if aid not in ids_vaca:
+            continue
+        # No marcar el caso en que toro y vaca evaluados tienen el mismo ID
+        if any(a == aid and not (col_t == COL_ID and c == COL_ID) for c, _, a in items_vaca):
+            comunes.add(aid)
+    return sorted(comunes)
 
 
 def clasificar(f, umbral_precaucion, umbral_evitar):
@@ -199,7 +242,7 @@ def _tabla_pedigri_unida(items_toro, items_vaca, colores):
             }
         )
     df = pd.DataFrame(filas)
-    
+
     
     
     
@@ -273,7 +316,7 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
                 "Toro": toro_id,
                 "Endogamia aprox. (%)": f * 100,
                 "Parentesco aprox. (%)": 2 * f * 100,
-                "Ancestros comunes": len({d["Ancestro"] for d in det}),
+                "Ancestros comunes": len(parientes_comunes(items_toro, items_vaca)),
                 "Pedigri del toro conocido (%)": completitud(items_toro) * 100,
                 "Estado": clasificar(f, u_prec_f, u_evit_f),
             }
@@ -312,7 +355,7 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
     d1, d2, d3, d4 = st.columns(4)
     d1.metric("**Endogamia aprox. de la cria**", f"{f * 100:.2f}%", border=True)
     d2.metric("**Parentesco aprox. toro-vaca**", f"{2 * f * 100:.2f}%", border=True)
-    d3.metric("**Ancestros comunes**", len({d["Ancestro"] for d in det}), border=True)
+    d3.metric("**Ancestros comunes**", len(parientes_comunes(items_toro, items_vaca)), border=True)
     d4.metric("**Estado**", clasificar(f, u_prec_f, u_evit_f), border=True)
 
     # Avisos de calidad de datos
@@ -340,7 +383,7 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
         )
 
     # Pedigries lado a lado con ancestros comunes resaltados
-    comunes = sorted({d["Ancestro"] for d in det})
+    comunes = parientes_comunes(items_toro, items_vaca)
     colores = {a: PALETA_ANCESTROS[i % len(PALETA_ANCESTROS)] for i, a in enumerate(comunes)}
 
     st.subheader("Pedigri del acasalamiento",divider="grey")
