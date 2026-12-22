@@ -346,9 +346,8 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
 
     # --- Detalle de un toro -------------------------------------------------
     st.subheader("Selecione un Toro",divider="grey")
-    toro_id = st.selectbox("",
-         tabla["Toro"].tolist(), key="acas_toro"
-    )
+    toro_id = st.selectbox("",sorted(ped_toros), key="acas_toro")
+    
     items_toro = ped_toros[toro_id]
     f, det = calcular_pareja(items_toro, items_vaca)
 
