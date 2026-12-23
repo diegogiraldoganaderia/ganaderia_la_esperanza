@@ -16,11 +16,32 @@ son las generaciones que separan al toro y a la vaca de ese ancestro.
 No incluye la endogamia propia de los ancestros comunes, y solo ve hasta bisabuelos.
 """
 
+
 from collections import defaultdict
+from html import escape
 
 import pandas as pd
 import streamlit as st
 
+# dentro de la función o la opción del menú de acasalamientos,
+# después de crear las listas
+
+
+
+
+
+def texto_registro(texto):
+    st.markdown(f"""
+        <p style="
+            color: #f0f0f0;
+            font-size: 12px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px #000000;
+            margin-bottom: 2px;
+        ">
+            {texto}
+        </p>
+    """, unsafe_allow_html=True)
 # ---------------------------------------------------------------------------
 # Configuracion
 # ---------------------------------------------------------------------------
@@ -258,7 +279,7 @@ def _tabla_pedigri_unida(items_toro, items_vaca, colores):
                 estilos.append("")
         return estilos
 
-    return df.style.apply(pintar, subset=["Toro", "Vaca"])
+    return df.style.apply(pintar, subset=["Toro", "Vaca"]),df
 
 
 def _verificar_columnas(df, nombre):
@@ -268,6 +289,55 @@ def _verificar_columnas(df, nombre):
         st.error(f"Al dataframe de {nombre} le faltan columnas: {', '.join(faltantes)}")
         return False
     return True
+
+
+# ---------------------------------------------------------------------------
+# Arbol genealogico con lineas
+# ---------------------------------------------------------------------------
+CSS_ARBOL = """
+<style>
+.arbol { overflow-x:auto; padding:8px 0; --linea:#1fa01f; }
+.rama  { position:relative; width:max-content; }
+.nodo  { padding:3px 0; white-space:nowrap; }
+.nodo span { display:inline-block; border-radius:6px; padding:2px 10px; font-size:13px;
+             font-weight:600; background:#d4edda; color:#1a1a1a; }
+.sup, .inf { --sangria: clamp(32px, 7vw, 360px); margin-left:var(--sangria); }
+.sup::before, .inf::before {
+    content:""; position:absolute; height:50%;
+    left:calc(12px - var(--sangria));
+    width:calc(var(--sangria) - 16px);
+    border-left:2px solid var(--linea);
+}
+.sup::before { top:50%; border-top:2px solid var(--linea); border-top-left-radius:6px; }
+.inf::before { top:0; border-bottom:2px solid var(--linea); border-bottom-left-radius:6px; }
+</style>
+"""
+
+# Posiciones en la lista (orden de POSICIONES) reorganizadas rama por rama:
+# animal, rama del padre, rama de la madre
+ORDEN_ARBOL = [0, 1, 3, 7, 8, 5, 9, 10, 2, 4, 11, 12, 6, 13, 14]
+
+
+def _rama(lista, colores, clase=""):
+    animal = str(lista[0])
+    fondo = f' style="background:{colores[animal]}"' if animal in colores else ""
+    nodo = f'<div class="nodo"><span{fondo}>{escape(animal)}</span></div>'
+    arriba = abajo = ""
+    if len(lista) > 1:
+        mitad = (len(lista) - 1) // 2
+        arriba = _rama(lista[1:1 + mitad], colores, "sup")
+        abajo = _rama(lista[1 + mitad:], colores, "inf")
+    return f'<div class="rama {clase}">{arriba}{nodo}{abajo}</div>'
+
+
+def mostrar_arbol(titulo, datos, colores):
+    lista = list(datos)
+    ordenada = [lista[i] for i in ORDEN_ARBOL]
+    st.subheader(titulo, divider="grey")
+    st.markdown(
+        f'{CSS_ARBOL}<div class="arbol">{_rama(ordenada, colores)}</div>'.replace("\n", " "),
+        unsafe_allow_html=True,
+    )
 
 
 def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
@@ -388,7 +458,8 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
     st.subheader("Pedigri del acasalamiento",divider="grey")
     st.subheader(f" Toro: {toro_id}")
     st.subheader(f" Vaca: {vaca_id}")
-    _mostrar_tabla(_tabla_pedigri_unida(items_toro, items_vaca, colores))
+    tabla_unficada, arboles = _tabla_pedigri_unida(items_toro, items_vaca, colores)
+    _mostrar_tabla(tabla_unficada)
 
     if det:
         st.subheader("Ancestros comunes (cada fila es un camino)")
@@ -403,6 +474,8 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
         "Calculo aproximado: solo considera hasta bisabuelos, no incluye la endogamia propia "
         "de los ancestros comunes y depende de que los IDs esten escritos de forma consistente."
     )
+    mostrar_arbol(f"Arbol genealogico del toro {toro_id}", arboles["Toro"], colores)
+    mostrar_arbol(f"Arbol genealogico del toro {vaca_id}", arboles["Vaca"], colores)
 
 
 # ---------------------------------------------------------------------------
@@ -427,3 +500,4 @@ if __name__ == "__main__":
     st.caption("Datos de ejemplo. En tu app, pasa tus propios dataframes a mostrar_acasalamiento().")
     _vacas, _toros = _datos_demo()
     mostrar_acasalamiento(_vacas, _toros)
+    
