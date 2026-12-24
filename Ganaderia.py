@@ -43,12 +43,16 @@ def actualizar_datos():
    df_palpacion=pd.DataFrame(supabase.table("PALPACION").select("*").execute().data)
    df_palpacion=df_palpacion.drop(columns=["index"])
    df_correccion=pd.DataFrame(supabase.table("CORRECCION").select("*").execute().data)
+   df_donadoras=pd.DataFrame(supabase.table("ASPIRACION_OVARICA").select("*").execute().data)
+   df_donadoras=df_donadoras.drop(columns=["index"])
+
    return (df_animal,df_partos,df_cria,df_embriones,df_inseminacion,df_fincas,df_toros,df_razas,df_ganado_puro,
-df_servicios,df_protocolo,df_informe_crias,df_informe_vaca,df_palpacion,df_correccion)
+df_servicios,df_protocolo,df_informe_crias,df_informe_vaca,df_palpacion,df_correccion,df_donadoras)
 
 
 (df_animal,df_partos,df_cria,df_embriones,df_inseminacion,df_fincas,df_toros,df_razas,df_ganado_puro,
-df_servicios,df_protocolo,df_informe_crias,df_informe_vaca,df_palpacion,df_correccion)=actualizar_datos()
+df_servicios,df_protocolo,df_informe_crias,df_informe_vaca,df_palpacion,df_correccion,df_donadoras)=actualizar_datos()
+
 class Informes():
 
    
@@ -397,7 +401,6 @@ class Buscador:
       total_prenadas=len(df[df["X1"]=="p+"])
       porcentaje_p=round((total_prenadas*100/total),1)
       total_vacias=len(df[df["X1"]=="v"])
-
       porcentaje_v=round((total_vacias*100/total),1)
       total_rp=len(df[df["X1"]=="rp"])
       porcentaje_rp=round((total_rp*100/total),1)
@@ -451,14 +454,20 @@ class Buscador:
             len(df[(df["RECEPTORA"]==lista_receptoras[j])&(df["X1"]=="p+")]),
             round(100*len(df[(df["RECEPTORA"]==lista_receptoras[j])&(df["X1"]=="p+")])/len(df[df["RECEPTORA"]==lista_receptoras[j]])),
             len(df[(df["RECEPTORA"]==lista_receptoras[j])&(df["X1"]=="v")]),
-            str(round(100*len(df[(df["RECEPTORA"]==lista_receptoras[j])&(df["X1"]=="v")])/len(df[df["RECEPTORA"]==lista_receptoras[j]])))+" %",
+            str(round(100*len(df[(df["RECEPTORA"]==lista_receptoras[j])&(df["X1"]=="v")])/len(df[df["RECEPTORA"]==lista_receptoras[j]]))),
             len(df[(df["RECEPTORA"]==lista_receptoras[j])&(df["X1"]=="rp")]),
-            str(round((100*len(df[(df["RECEPTORA"]==lista_receptoras[j])&(df["X1"]=="rp")])/len(df[df["RECEPTORA"]==lista_receptoras[j]]))))+" %",
+            str(round((100*len(df[(df["RECEPTORA"]==lista_receptoras[j])&(df["X1"]=="rp")])/len(df[df["RECEPTORA"]==lista_receptoras[j]])))),
 
          ]
 
-      df_receptoras =df_receptoras.sort_values(by="% p+", ascending=False)
+      df_receptoras = df_receptoras.sort_values(
+    by=["% p+","# p+","#PROTOCOLOS","# rp","% rp","% v","# v"], 
+    ascending=[False,False,True,True,True,True,True]
+    
+)     
+      df_receptoras["% v"]=df_receptoras["% v"].astype(str) +" %"
       df_receptoras["% p+"]=df_receptoras["% p+"].astype(str) +" %"
+      df_receptoras["% rp"]=df_receptoras["% rp"].astype(str) +" %"
       return df_receptoras
 
    def numeros(self,df_crias,df_puro):
@@ -624,3 +633,24 @@ class Buscador:
       resultado=df_ultimo_parto.reset_index(drop=True)  
       return resultado
 
+"""   def donadoras():
+      df_donadoras.insert(5,"VIABLES",df_donadoras["GRADO_I"]+
+                              df_donadoras["GRADO_II"]+
+                              df_donadoras["GRADO_III"])
+      df_donadoras.insert(7,"TOTAL",df_donadoras["GRADO_I"]+
+                              df_donadoras["GRADO_II"]+
+                              df_donadoras["GRADO_III"]+
+                              df_donadoras["DESCARTE"])
+      donadoras=df_donadoras["DONADORA"].unique().tolist()
+
+
+      for id_donadora in donadoras:
+         ciclos=len(df_donadoras[df_donadoras["DONADORA"]==id_donadora])
+         ovocitos_viables=sum(df_donadoras[df_donadoras["DONADORA"]==id_donadora]["VIABLES"])
+         tx=("Numero de ciclos "+str(ciclos)
+            +"  promedio de embriones: "+str(ovocitos_viables/ciclos)
+            
+            
+            )
+         print(tx)
+"""

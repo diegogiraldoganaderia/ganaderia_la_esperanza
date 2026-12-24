@@ -474,8 +474,8 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
         "Calculo aproximado: solo considera hasta bisabuelos, no incluye la endogamia propia "
         "de los ancestros comunes y depende de que los IDs esten escritos de forma consistente."
     )
-    mostrar_arbol(f"Arbol genealogico del toro {toro_id}", arboles["Toro"], colores)
-    mostrar_arbol(f"Arbol genealogico del toro {vaca_id}", arboles["Vaca"], colores)
+    mostrar_arbol(f"{toro_id}", arboles["Toro"], colores)
+    mostrar_arbol(f"{vaca_id}", arboles["Vaca"], colores)
 
 
 # ---------------------------------------------------------------------------

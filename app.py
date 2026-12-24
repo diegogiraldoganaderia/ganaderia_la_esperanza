@@ -16,6 +16,7 @@ buscar = Buscador()
 nacimientos = Agregar_Eliminar()
 generar_informe=Informes()
 from acasalamiento import mostrar_acasalamiento
+
 #estilo para los subheader
 st.markdown("""
 <style>
@@ -1392,7 +1393,7 @@ if st.button("🗃️ MODIFICAR BASE DATOS",use_container_width=True,type="prima
     cerrar(14)   
 if st.session_state.modificar_df:
     (df_animal,df_partos,df_cria,df_embriones,df_inseminacion,df_fincas,df_toros,df_razas,df_ganado_puro,
-df_servicios,df_protocolo,df_informe_crias,df_informe_vaca,df_palpacion,df_correccion,df_donadoras,df_acasalamiento)=actualizar_datos()
+df_servicios,df_protocolo,df_informe_crias,df_informe_vaca,df_palpacion,df_correccion,df_donadoras)=actualizar_datos()
 
     
     password = st.text_input( "INGRESE LA CONTRASEÑA", type="password")
