@@ -19,9 +19,12 @@ No incluye la endogamia propia de los ancestros comunes, y solo ve hasta bisabue
 
 from collections import defaultdict
 from html import escape
+from io import BytesIO
 
 import pandas as pd
 import streamlit as st
+import unicodedata
+from PIL import Image, ImageDraw, ImageFont
 
 # dentro de la función o la opción del menú de acasalamientos,
 # después de crear las listas
@@ -330,6 +333,87 @@ def _rama(lista, colores, clase=""):
     return f'<div class="rama {clase}">{arriba}{nodo}{abajo}</div>'
 
 
+def _fuente_y_texto(tamano):
+    """Devuelve una fuente y la funcion para preparar el texto que se dibuja con ella."""
+    for archivo in ("arial.ttf", "Arial.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf"):
+        try:
+            return ImageFont.truetype(archivo, tamano), str
+        except OSError:
+            pass
+    # La fuente de respaldo de Pillow no trae tildes ni enie: se quitan para no ver cuadros
+    sin_tildes = lambda t: unicodedata.normalize("NFKD", str(t)).encode("ascii", "ignore").decode()
+    return ImageFont.load_default(size=tamano), sin_tildes
+
+
+def arbol_a_png(titulo, subtitulo, datos, colores):
+    """Dibuja el arbol (mismo orden y colores de pantalla) y devuelve los bytes de un PNG."""
+    lista = list(datos)
+    ordenada = [lista[i] for i in ORDEN_ARBOL]
+
+    # Posicion de cada nodo: fila segun recorrido padre-animal-madre, columna segun generacion
+    nodos, lineas = [], []
+
+    def ubicar(rama, nivel, fila_inicial):
+        mitad = (len(rama) - 1) // 2
+        fila = fila_inicial + mitad
+        nodos.append((str(rama[0]), nivel, fila))
+        if mitad:
+            for sub, inicio in ((rama[1:1 + mitad], fila_inicial), (rama[1 + mitad:], fila + 1)):
+                fila_hijo = ubicar(sub, nivel + 1, inicio)
+                lineas.append((nivel, fila, fila_hijo))
+        return fila
+
+    ubicar(ordenada, 0, 0)
+
+    fuente, limpiar = _fuente_y_texto(26)
+    fuente_titulo, _ = _fuente_y_texto(38)
+    titulo, subtitulo = limpiar(titulo), limpiar(subtitulo)
+    margen, sangria, alto_fila, alto_nodo, encabezado = 40, 220, 56, 42, 130
+    ancho_texto = max(fuente.getlength(limpiar(n)) for n, _, _ in nodos)
+    ancho = int(max(
+        margen * 2 + 3 * sangria + ancho_texto + 28,
+        margen * 2 + fuente_titulo.getlength(titulo),
+        margen * 2 + fuente.getlength(subtitulo),
+    ))
+    alto = encabezado + len(nodos) * alto_fila + margen
+
+    img = Image.new("RGB", (ancho, alto), "white")
+    dib = ImageDraw.Draw(img)
+    dib.text((margen, 30), titulo, font=fuente_titulo, fill="#1a1a1a")
+    dib.text((margen, 85), subtitulo, font=fuente, fill="#555555")
+
+    def centro_y(fila):
+        return encabezado + fila * alto_fila + alto_fila // 2
+
+    for nivel, fila_padre, fila_hijo in lineas:
+        x = margen + nivel * sangria + 24
+        x_hijo = margen + (nivel + 1) * sangria
+        dib.line(
+            [(x, centro_y(fila_padre)), (x, centro_y(fila_hijo)), (x_hijo, centro_y(fila_hijo))],
+            fill="#1fa01f", width=3,
+        )
+
+    for nombre, nivel, fila in nodos:
+        x, y = margen + nivel * sangria, centro_y(fila)
+        texto = limpiar(nombre)
+        dib.rounded_rectangle(
+            [x, y - alto_nodo // 2, x + fuente.getlength(texto) + 28, y + alto_nodo // 2],
+            radius=10, fill=colores.get(nombre, "#d4edda"),
+        )
+        dib.text((x + 14, y), texto, font=fuente, fill="#1a1a1a", anchor="lm")
+
+    salida = BytesIO()
+    img.save(salida, format="PNG")
+    return salida.getvalue()
+
+
+def png_a_pdf(png):
+    """Convierte la imagen del arbol en un PDF de una pagina."""
+    salida = BytesIO()
+    Image.open(BytesIO(png)).convert("RGB").save(salida, format="PDF", resolution=150)
+    return salida.getvalue()
+
+
 def mostrar_arbol(titulo, datos, colores):
     lista = list(datos)
     ordenada = [lista[i] for i in ORDEN_ARBOL]
@@ -338,6 +422,12 @@ def mostrar_arbol(titulo, datos, colores):
         f'{CSS_ARBOL}<div class="arbol">{_rama(ordenada, colores)}</div>'.replace("\n", " "),
         unsafe_allow_html=True,
     )
+    html_arbol = f'{CSS_ARBOL}<div class="arbol">{_rama(ordenada, colores)}</div>'.replace("\n", " ")
+    return html_arbol
+
+
+
+
 
 
 def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
@@ -454,6 +544,8 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
     # Pedigries lado a lado con ancestros comunes resaltados
     comunes = parientes_comunes(items_toro, items_vaca)
     colores = {a: PALETA_ANCESTROS[i % len(PALETA_ANCESTROS)] for i, a in enumerate(comunes)}
+    
+  
 
     st.subheader("Pedigri del acasalamiento",divider="grey")
     st.subheader(f" Toro: {toro_id}")
@@ -474,9 +566,40 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
         "Calculo aproximado: solo considera hasta bisabuelos, no incluye la endogamia propia "
         "de los ancestros comunes y depende de que los IDs esten escritos de forma consistente."
     )
+    
+    arbol_cria=["ANIMAL EVALUADO",arboles["Toro"].loc[0],arboles["Vaca"].loc[0]
+                ,arboles["Toro"].loc[1],arboles["Vaca"].loc[1]
+                ,arboles["Toro"].loc[2],arboles["Vaca"].loc[2]
+                ,arboles["Toro"].loc[3],arboles["Toro"].loc[5]
+                ,arboles["Toro"].loc[4],arboles["Toro"].loc[6]
+                ,arboles["Vaca"].loc[3],arboles["Vaca"].loc[5]
+                ,arboles["Vaca"].loc[4],arboles["Vaca"].loc[6]
+                ]
+    mostrar_arbol("Árbol genealógico", arbol_cria, colores)
+    nombre_archivo = "".join(
+        c if c.isalnum() or c in "-_" else "_" for c in f"{toro_id}_x_{vaca_id}"
+    )
+    png_arbol = arbol_a_png("Árbol genealógico", f"Toro: {toro_id}   |   Vaca: {vaca_id}",
+                            arbol_cria, colores)
+    col_png, col_pdf = st.columns(2)
+    col_png.download_button(
+        "DESCARGAR ARBOL GENEALÓGICO PNG",
+        data=png_arbol,
+        file_name=f"arbol_genealogico_{nombre_archivo}.png",
+        mime="image/png",
+        key="acas_descargar_arbol_png",use_container_width=True
+    )
+    col_pdf.download_button(
+        "DESCARGAR ARBOL GENEALÓGICO PDF",
+        data=png_a_pdf(png_arbol),
+        file_name=f"arbol_genealogico_{nombre_archivo}.pdf",
+        mime="application/pdf",
+        key="acas_descargar_arbol_pdf",
+        use_container_width=True
+    )
     mostrar_arbol(f"{toro_id}", arboles["Toro"], colores)
     mostrar_arbol(f"{vaca_id}", arboles["Vaca"], colores)
-
+   
 
 # ---------------------------------------------------------------------------
 # Datos de ejemplo para probar el modulo solo
@@ -500,4 +623,6 @@ if __name__ == "__main__":
     st.caption("Datos de ejemplo. En tu app, pasa tus propios dataframes a mostrar_acasalamiento().")
     _vacas, _toros = _datos_demo()
     mostrar_acasalamiento(_vacas, _toros)
+      
+    
     
