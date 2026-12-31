@@ -11,7 +11,7 @@ from supabase import create_client
 import streamlit.components.v1 as components
 import calendar
 import fitz
-#objetos
+
 buscar = Buscador()
 nacimientos = Agregar_Eliminar()
 generar_informe=Informes()
