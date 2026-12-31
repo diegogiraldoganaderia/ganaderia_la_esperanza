@@ -100,6 +100,11 @@ def normalizar_id(valor):
         return None
     return texto
 
+#filtro de razas
+def filtro_raza(df,RAZA):
+    filtro=df["RAZA"].isin(RAZA)
+    df=df[filtro]
+    return df
 
 def etiqueta(col):
     """Nombre legible de una posicion del pedigri."""
@@ -440,9 +445,18 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
         and _verificar_columnas(df_catalogo_toros, "toros")
     ):
         return
-
+    
+    RAZA=st.multiselect("FILTRO DE RAZAS ACASALAMIENTO",df_catalogo_toros["RAZA"].unique())
+    df_catalogo_vacas=filtro_raza(df_catalogo_vacas,RAZA)
     ped_vacas = preparar_catalogo(df_catalogo_vacas)
+   
+    
+    df_catalogo_toros=filtro_raza(df_catalogo_toros,RAZA)
     ped_toros = preparar_catalogo(df_catalogo_toros)
+
+
+
+    
     if not ped_vacas or not ped_toros:
         st.info("No hay animales con ID valido en alguno de los catalogos.")
         return
@@ -463,9 +477,13 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
     u_prec_f, u_evit_f = u_prec / 100, u_evit / 100
 
     # --- Seleccion de la vaca ----------------------------------------------
-    st.subheader("Selecione una Vaca",divider="grey")
+    st.subheader("Seleccione una Vaca",divider="grey")
+    #st.write(ped_vacas)
     vaca_id = st.selectbox("", sorted(ped_vacas), key="acas_vaca")
+    #filtro_finca=informe["FINCA"].isin(finca)
+            #informe=informe[filtro_finca]
     items_vaca = ped_vacas[vaca_id]
+
 
     # --- Tabla de todos los toros contra esa vaca ---------------------------
     filas = []
@@ -505,9 +523,12 @@ def mostrar_acasalamiento(df_catalogo_vacas, df_catalogo_toros):
     _mostrar_tabla(estilo)
 
     # --- Detalle de un toro -------------------------------------------------
-    st.subheader("Selecione un Toro",divider="grey")
-    toro_id = st.selectbox("",sorted(ped_toros), key="acas_toro")
+    st.subheader("Seleccione un Toro",divider="grey")
     
+    #filtro_finca=informe["FINCA"].isin(finca)
+                #informe=informe[filtro_finca]
+    toro_id = st.selectbox("",sorted(ped_toros), key="acas_toro")
+    #st.write(ped_toros)
     items_toro = ped_toros[toro_id]
     f, det = calcular_pareja(items_toro, items_vaca)
 
@@ -622,6 +643,7 @@ if __name__ == "__main__":
     st.set_page_config(page_title="Acasalamientos", layout="wide")
     st.caption("Datos de ejemplo. En tu app, pasa tus propios dataframes a mostrar_acasalamiento().")
     _vacas, _toros = _datos_demo()
+    
     mostrar_acasalamiento(_vacas, _toros)
       
     
